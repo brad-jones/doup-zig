@@ -138,6 +138,7 @@ environments:
       - conda: https://prefix.dev/brads-forge/linux-64/lefthook-2.3.1-h81b34b9_2.conda
       - conda: https://prefix.dev/brads-forge/linux-64/task-3.55.0-h81b34b9_2.conda
       - conda: https://prefix.dev/brads-forge/linux-64/wkg-0.16.3-h81b34b9_0.conda
+      - conda: https://prefix.dev/brads-forge/linux-64/zlint-0.10.0-h81b34b9_0.conda
       - conda: https://prefix.dev/brads-forge/linux-64/zls-0.17.0-h81b34b9_0.conda
       - conda: https://prefix.dev/brads-forge/noarch/apm-0.39.4-pyh39481bf_2.conda
       linux-aarch64:
@@ -244,6 +245,7 @@ environments:
       - conda: https://prefix.dev/brads-forge/linux-aarch64/lefthook-2.3.1-he672143_2.conda
       - conda: https://prefix.dev/brads-forge/linux-aarch64/task-3.55.0-he672143_2.conda
       - conda: https://prefix.dev/brads-forge/linux-aarch64/wkg-0.16.3-he672143_0.conda
+      - conda: https://prefix.dev/brads-forge/linux-aarch64/zlint-0.10.0-he672143_0.conda
       - conda: https://prefix.dev/brads-forge/linux-aarch64/zls-0.17.0-he672143_0.conda
       - conda: https://prefix.dev/brads-forge/noarch/apm-0.39.4-pyh39481bf_2.conda
       osx-arm64:
@@ -344,6 +346,7 @@ environments:
       - conda: https://prefix.dev/brads-forge/osx-arm64/lefthook-2.3.1-he8ea13f_2.conda
       - conda: https://prefix.dev/brads-forge/osx-arm64/task-3.55.0-he8ea13f_2.conda
       - conda: https://prefix.dev/brads-forge/osx-arm64/wkg-0.16.3-he8ea13f_0.conda
+      - conda: https://prefix.dev/brads-forge/osx-arm64/zlint-0.10.0-he8ea13f_0.conda
       - conda: https://prefix.dev/brads-forge/osx-arm64/zls-0.17.0-he8ea13f_0.conda
       win-64:
       - conda: https://conda.anaconda.org/conda-forge/noarch/_python_abi3_support-1.0-hd8ed1ab_3.conda
@@ -457,6 +460,7 @@ environments:
       - conda: https://prefix.dev/brads-forge/win-64/lefthook-2.3.1-h3c70cbc_2.conda
       - conda: https://prefix.dev/brads-forge/win-64/task-3.55.0-h3c70cbc_2.conda
       - conda: https://prefix.dev/brads-forge/win-64/wkg-0.16.3-h3c70cbc_0.conda
+      - conda: https://prefix.dev/brads-forge/win-64/zlint-0.10.0-h3c70cbc_0.conda
       - conda: https://prefix.dev/brads-forge/win-64/zls-0.17.0-h3c70cbc_0.conda
       win-arm64:
       - conda: https://conda.anaconda.org/conda-forge/win-arm64/libiconv-1.18-hef2380a_3.conda
@@ -475,6 +479,7 @@ environments:
       - conda: https://prefix.dev/brads-forge/win-arm64/dprint-0.66.2-hbd7a577_3.conda
       - conda: https://prefix.dev/brads-forge/win-arm64/lefthook-2.3.1-hbd7a577_2.conda
       - conda: https://prefix.dev/brads-forge/win-arm64/task-3.55.0-hbd7a577_2.conda
+      - conda: https://prefix.dev/brads-forge/win-arm64/zlint-0.10.0-hbd7a577_0.conda
       - conda: https://prefix.dev/brads-forge/win-arm64/zls-0.17.0-hbd7a577_0.conda
 packages:
 - conda: https://conda.anaconda.org/conda-forge/linux-64/_openmp_mutex-4.5-20_gnu.conda
@@ -3855,6 +3860,13 @@ packages:
   run_exports: {}
   size: 7290826
   timestamp: 1795832187438
+- conda: https://prefix.dev/brads-forge/linux-64/zlint-0.10.0-h81b34b9_0.conda
+  sha256: 4ba7a295517404360a3a80022d9e3d6c81a268da6ea656c38d7d216f1ce6e942
+  md5: 719c12922d54eb283fc9fbda1e9aa602
+  license: MIT
+  run_exports: {}
+  size: 2848907
+  timestamp: 1796617677014
 - conda: https://prefix.dev/brads-forge/linux-64/zls-0.17.0-h81b34b9_0.conda
   sha256: 79777210b9b80a25400617c70c9806b2cd21027d1d245bd62990e4d844e49e04
   md5: 26f3a433cc5ba781c997e571f57d8d6d
@@ -3897,6 +3909,13 @@ packages:
   run_exports: {}
   size: 7241572
   timestamp: 1795832197442
+- conda: https://prefix.dev/brads-forge/linux-aarch64/zlint-0.10.0-he672143_0.conda
+  sha256: acd317848d99d8063b61b627093e7e06ca9c2e820363b8f5fd8723ff5796943c
+  md5: 64205e0b4dfca48cd47a539a2d645027
+  license: MIT
+  run_exports: {}
+  size: 2863578
+  timestamp: 1796617684169
 - conda: https://prefix.dev/brads-forge/linux-aarch64/zls-0.17.0-he672143_0.conda
   sha256: bcfecd69fa2ad4dd9efeecf6db38b0cd79ed681eb03ddd110a5e2d5617df8d39
   md5: 3088cac2676ad0157fe5221d5dbfe627
@@ -3966,6 +3985,13 @@ packages:
   run_exports: {}
   size: 6685280
   timestamp: 1795832168816
+- conda: https://prefix.dev/brads-forge/osx-arm64/zlint-0.10.0-he8ea13f_0.conda
+  sha256: 6081884d00948008b9a23dcd3d99df84962bfc39460eeb5066e44a76335ba025
+  md5: 702437203cfa45a89641e919f972d6fb
+  license: MIT
+  run_exports: {}
+  size: 750875
+  timestamp: 1796617643494
 - conda: https://prefix.dev/brads-forge/osx-arm64/zls-0.17.0-he8ea13f_0.conda
   sha256: 4e8936173e5e712c11b1cf8f5a1a1cf837aafdac35fc4deb4b79b089386964eb
   md5: 0441c40e1e05514decf50646b8225b81
@@ -4008,6 +4034,13 @@ packages:
   run_exports: {}
   size: 9847316
   timestamp: 1795832129150
+- conda: https://prefix.dev/brads-forge/win-64/zlint-0.10.0-h3c70cbc_0.conda
+  sha256: 7d24cf59735684ea187c7c624b79f0419f9713b57cf8eae8a62d1a00971d7ef0
+  md5: 8024decd80a7a649f2b2b6ab61d90cbc
+  license: MIT
+  run_exports: {}
+  size: 826723
+  timestamp: 1796617625426
 - conda: https://prefix.dev/brads-forge/win-64/zls-0.17.0-h3c70cbc_0.conda
   sha256: 62a0819fac33c32de8d84822f519cb4e7231a6466fdb16ff1859312af6cd9886
   md5: d5f427d8d7021062cdb1bf28ebe59ac5
@@ -4043,6 +4076,13 @@ packages:
   run_exports: {}
   size: 14216830
   timestamp: 1796167105095
+- conda: https://prefix.dev/brads-forge/win-arm64/zlint-0.10.0-hbd7a577_0.conda
+  sha256: c78909b8b31710b10961577560fd0a249cbb4f2aaa78a0a3d9875357025e6474
+  md5: e97363f27864a5884da66fa31d5f5c87
+  license: MIT
+  run_exports: {}
+  size: 817475
+  timestamp: 1796617633369
 - conda: https://prefix.dev/brads-forge/win-arm64/zls-0.17.0-hbd7a577_0.conda
   sha256: 2ed9dd07856da816734c8338a9d8ed7a4216ff70897cdf8d7fc353ddb5bf1fea
   md5: 8902156e8d7018c05d7223a4ef431c75

@@ -32,6 +32,8 @@ tasks:
 
   init:lefthook:
     desc: Install git hooks using lefthook for the project.
+    summary: |
+      see: <https://lefthook.dev/>
     if: '[ -z "$CI" ]'
     sources:
       - ./.lefthook/**/*
@@ -43,6 +45,8 @@ tasks:
 
   init:bun:
     desc: Install node_modules using Bun.
+    summary: |
+      see: <https://bun.com/>
     sources:
       - package.json
     generates:
@@ -51,6 +55,9 @@ tasks:
       - bun install {{if .CI}}--frozen-lockfile{{end}}
 
   init:apm:
+    desc: Install skills, mcp/lsp server & other agent plugins from one tool.
+    summary: |
+      see: <https://microsoft.github.io/apm/>
     if: '[ -z "$CI" ]'
     sources:
       - ./.apm/**/*
@@ -61,12 +68,33 @@ tasks:
 
   fmt:
     desc: Format the code to ensure everything looks consistently the same and easy to read.
+    summary: |
+      see: <https://dprint.dev/>
     cmds:
       - dprint fmt
 
   lint:
     desc: Lint our code base to ensure we maintain decent quality.
     cmds:
-      # COMMIT_RANGE (eg: base..head) is set in CI to only check the PR's commits.
+      # COMMIT_RANGE (eg: base..head) should be set in CI to only check a PR's commits.
       - convco check {{.COMMIT_RANGE}}
       - dprint check
+      # see: <https://github.com/DonIsaac/zlint>
+      - zlint
+
+  run:
+    desc: Build & immediately run the application with optional CLI arguments.
+    cmds:
+      - zig build run {{if .CLI_ARGS}}-- {{.CLI_ARGS}}{{end}}
+
+  build:
+    desc: Build the the application for all platforms.
+    cmds:
+      - rm -rf ./zig-out
+      - time zig build release --summary all
+      - tree -h ./zig-out
+
+  test:
+    desc: Run the test suite.
+    cmds:
+      - time zig build test --summary all

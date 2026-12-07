@@ -9,6 +9,7 @@ lefthook = ">=2.3.1,<3"
 dprint = ">=0.66.2,<0.67"
 bun = ">=1.4.5,<2"
 zls = ">=0.17.0,<0.18"
+zlint = ">=0.10.0,<0.11"
 
 [target.unix.dependencies]
 apm = ">=0.39.4,<0.40"
