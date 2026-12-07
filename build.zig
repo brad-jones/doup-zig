@@ -50,6 +50,7 @@ pub fn build(b: *std.Build) !void {
                 .root_source_file = b.path("src/main.zig"),
                 .target = b.resolveTargetQuery(t),
                 .optimize = .safe,
+                .strip = true,
                 .imports = &.{
                     .{ .name = "doup", .module = mod },
                 },
