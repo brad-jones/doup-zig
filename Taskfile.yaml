@@ -85,7 +85,7 @@ tasks:
   run:
     desc: Build & immediately run the application with optional CLI arguments.
     cmds:
-      - zig build run {{if .CLI_ARGS}}-- {{.CLI_ARGS}}{{end}}
+      - zig build run:doup {{if .CLI_ARGS}}-- {{.CLI_ARGS}}{{end}}
 
   build:
     desc: Build the the application for all platforms.
@@ -95,6 +95,20 @@ tasks:
       - tree -h ./zig-out
 
   test:
-    desc: Run the test suite.
+    desc: Run all tests.
     cmds:
-      - time zig build test --summary all
+      - time zig build test -Dtest-reporter=pretty --summary failures
+
+  test:unit:
+    desc: Run the unit test suite.
+    summary: |
+      These tests are typically pure and require no external dependencies.
+    cmds:
+      - time zig build test:unit -Dtest-reporter=pretty --summary failures
+
+  test:integration:
+    desc: Run the integration test suite.
+    summary: |
+      These typically will be slower and may reach out to real services like databases or APIs.
+    cmds:
+      - time zig build test:integration -Dtest-reporter=pretty --summary failures

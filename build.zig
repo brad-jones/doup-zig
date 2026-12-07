@@ -1,39 +1,180 @@
 const std = @import("std");
 
+/// Every directory under `projects/` is a project, its layout decides what gets built:
+///
+///   projects/<name>/src/root.zig  -> public module `<name>`, importable by everything else
+///   projects/<name>/src/main.zig  -> executable `<name>` (minus any `_cli` suffix, eg: doup_cli -> doup)
+///   projects/<name>/tests/*.zig   -> one integration test binary per file
+///
+/// Unit tests live inline in the `src/` files.
+///
+/// `-Dtest-reporter=pretty` swaps Zig's test runner for `build/test_runner.zig`, which lists every test Bun-style.
+const Project = struct {
+    name: []const u8,
+    dir: []const u8,
+    has_root: bool,
+    has_main: bool,
+    has_tests: bool,
+};
+
 pub fn build(b: *std.Build) !void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
+    const projects = try discoverProjects(b);
 
-    const mod = b.addModule("doup", .{
-        .root_source_file = b.path("src/root.zig"),
-        .target = target,
-    });
-
-    const exe = b.addExecutable(.{
-        .name = "doup",
-        .root_module = b.createModule(.{
-            .root_source_file = b.path("src/main.zig"),
+    // Define the public modules, one per project with a src/root.zig
+    const LibModule = struct { project: Project, module: *std.Build.Module };
+    var libs: std.ArrayList(LibModule) = .empty;
+    var import_list: std.ArrayList(std.Build.Module.Import) = .empty;
+    for (projects) |project| {
+        if (!project.has_root) continue;
+        const module = b.addModule(project.name, .{
+            .root_source_file = b.path(b.pathJoin(&.{ project.dir, "src/root.zig" })),
             .target = target,
-            .optimize = optimize,
-            .imports = &.{
-                .{ .name = "doup", .module = mod },
+        });
+        try libs.append(b.allocator, .{ .project = project, .module = module });
+        try import_list.append(b.allocator, .{ .name = project.name, .module = module });
+    }
+
+    // Let the public modules import each other
+    const imports = import_list.items;
+    for (libs.items) |lib| {
+        for (imports) |import| {
+            if (import.module != lib.module) lib.module.addImport(import.name, import.module);
+        }
+    }
+
+    // Define the executables, one per project with a src/main.zig
+    const Exe = struct { project: Project, name: []const u8, artifact: *std.Build.Step.Compile };
+    var exes: std.ArrayList(Exe) = .empty;
+    for (projects) |project| {
+        if (!project.has_main) continue;
+        const name = exeName(project.name);
+        const exe = b.addExecutable(.{
+            .name = name,
+            .root_module = b.createModule(.{
+                .root_source_file = b.path(b.pathJoin(&.{ project.dir, "src/main.zig" })),
+                .target = target,
+                .optimize = optimize,
+                .imports = imports,
+            }),
+        });
+        b.installArtifact(exe);
+        try exes.append(b.allocator, .{ .project = project, .name = name, .artifact = exe });
+
+        // Build & immediately run the app
+        // eg: zig build run:doup -- --arg1 foo
+        const run_cmd = b.addRunArtifact(exe);
+        run_cmd.step.dependOn(b.getInstallStep());
+        run_cmd.addPassthruArgs();
+        b.step(b.fmt("run:{s}", .{name}), b.fmt("Run the {s} app", .{name})).dependOn(&run_cmd.step);
+    }
+
+    // Split the test steps into unit and integration tests for better organization and selective execution.
+    const unit_test_step = b.step("test:unit", "Run all workspace unit tests");
+    const integration_test_step = b.step("test:integration", "Run all workspace integration tests");
+
+    // Optional filter so editors can run a single test, eg: zig build test -Dtest-filter="basic add"
+    const test_filters = b.option([]const []const u8, "test-filter", "Only run tests matching this filter") orelse &.{};
+
+    // Source file being debugged, used by `zig build test:debug` to pick the matching test binary.
+    const debug_test_file = b.option([]const u8, "test-file", "Source file whose tests `test:debug` should build");
+    const debug_test_step = b.step("test:debug", "Build the test binary for -Dtest-file at zig-out/bin/debug-unit-tests");
+
+    // Zig's default runner is cached & quiet, `pretty` always runs & lists every test, eg: for the Taskfile.
+    const TestReporter = enum { default, pretty };
+    const test_reporter = b.option(TestReporter, "test-reporter", "How to report test results, pretty lists every test") orelse .default;
+
+    // Each entry is one test binary. `match` is a substring of the source path(s) it covers,
+    // which is how `test:debug` finds the right binary for the file open in the editor.
+    // `root` is the module's root source file, the pretty reporter groups tests by file relative to it.
+    const TestSuite = struct { match: []const u8, root: []const u8, module: *std.Build.Module, step: *std.Build.Step };
+    var suites: std.ArrayList(TestSuite) = .empty;
+
+    // Unit tests live inline in the module sources
+    for (libs.items) |lib| {
+        try suites.append(b.allocator, .{
+            .match = b.pathJoin(&.{ lib.project.dir, "src" }),
+            .root = b.pathJoin(&.{ lib.project.dir, "src/root.zig" }),
+            .module = lib.module,
+            .step = unit_test_step,
+        });
+    }
+    for (exes.items) |exe| {
+        // When the project also has a root.zig, narrow the match so `test:debug` can tell the two binaries apart.
+        try suites.append(b.allocator, .{
+            .match = b.pathJoin(&.{ exe.project.dir, if (exe.project.has_root) "src/main.zig" else "src" }),
+            .root = b.pathJoin(&.{ exe.project.dir, "src/main.zig" }),
+            .module = exe.artifact.root_module,
+            .step = unit_test_step,
+        });
+    }
+
+    // Integration tests live in each project's tests/ dir,
+    // every *.zig file there is its own test binary that can only see the public modules.
+    for (projects) |project| {
+        if (!project.has_tests) continue;
+        const dir_path = b.pathJoin(&.{ project.dir, "tests" });
+        var dir = try b.root.root_dir.handle.openDir(b.graph.io, dir_path, .{ .iterate = true });
+        defer dir.close(b.graph.io);
+        var it = dir.iterate();
+        while (try it.next(b.graph.io)) |entry| {
+            if (entry.kind != .file or !std.mem.endsWith(u8, entry.name, ".zig")) continue;
+            const file = b.pathJoin(&.{ dir_path, entry.name });
+            try suites.append(b.allocator, .{
+                .match = file,
+                .root = file,
+                .step = integration_test_step,
+                .module = b.createModule(.{
+                    .root_source_file = b.path(file),
+                    .target = target,
+                    .imports = imports,
+                }),
+            });
+        }
+    }
+
+    // Only the most specific (longest) match is installed, eg: src/main.zig wins over src.
+    var debug_match_len: usize = 0;
+    var debug_tests: ?*std.Build.Step.Compile = null;
+    for (suites.items) |suite| {
+        const tests = b.addTest(.{
+            .root_module = suite.module,
+            .filters = test_filters,
+            .test_runner = switch (test_reporter) {
+                .default => null,
+                .pretty => .{ .path = b.path("build/test_runner.zig"), .mode = .simple },
             },
-        }),
-    });
+        });
+        const run_tests = b.addRunArtifact(tests);
+        if (test_reporter == .pretty) {
+            // Inheriting stdio streams the output live (one binary at a time) & means the step always re-runs.
+            run_tests.stdio = .inherit;
+            run_tests.addFileArg2(b.path(suite.root), .{ .prefix = "--root=", .make_absolute = true });
+            run_tests.addArg(b.fmt("--display={s}", .{suite.root}));
+        }
+        suite.step.dependOn(&run_tests.step);
 
-    b.installArtifact(exe);
+        if (debug_test_file) |file| {
+            if (suite.match.len > debug_match_len and std.mem.find(u8, file, suite.match) != null) {
+                debug_match_len = suite.match.len;
+                debug_tests = tests;
+            }
+        }
+    }
+    if (debug_tests) |tests| {
+        debug_test_step.dependOn(&b.addInstallArtifact(tests, .{
+            .dest_sub_path = "debug-unit-tests",
+        }).step);
+    }
 
-    const run_step = b.step("run", "Run the app");
-    const run_cmd = b.addRunArtifact(exe);
-    run_step.dependOn(&run_cmd.step);
-    run_cmd.step.dependOn(b.getInstallStep());
-    run_cmd.addPassthruArgs();
+    // All tests together
+    const test_step = b.step("test", "Run all unit & integration tests");
+    test_step.dependOn(unit_test_step);
+    test_step.dependOn(integration_test_step);
 
-    const test_step = b.step("test", "Run tests");
-    test_step.dependOn(&b.addRunArtifact(b.addTest(.{ .root_module = mod })).step);
-    test_step.dependOn(&b.addRunArtifact(b.addTest(.{ .root_module = exe.root_module })).step);
-
-    const release_step = b.step("release", "Build the release version");
+    // Build the release version of every executable for all target triples specified below
+    const release_step = b.step("release", "Build the release binary of all CLIs for all target triples");
     for ([_]std.Target.Query{
         .{ .cpu_arch = .aarch64, .os_tag = .linux, .abi = .gnu },
         .{ .cpu_arch = .aarch64, .os_tag = .linux, .abi = .musl },
@@ -44,23 +185,80 @@ pub fn build(b: *std.Build) !void {
         .{ .cpu_arch = .x86_64, .os_tag = .windows },
         .{ .cpu_arch = .aarch64, .os_tag = .windows },
     }) |t| {
-        release_step.dependOn(&b.addInstallArtifact(b.addExecutable(.{
-            .name = "doup",
-            .root_module = b.createModule(.{
-                .root_source_file = b.path("src/main.zig"),
-                .target = b.resolveTargetQuery(t),
-                .optimize = .safe,
-                .strip = true,
-                .imports = &.{
-                    .{ .name = "doup", .module = mod },
+        const triple = try t.zigTriple(b.allocator);
+        for (exes.items) |exe| {
+            release_step.dependOn(&b.addInstallArtifact(b.addExecutable(.{
+                .name = exe.name,
+                .root_module = b.createModule(.{
+                    .root_source_file = exe.artifact.root_module.root_source_file.?,
+                    .target = b.resolveTargetQuery(t),
+                    .optimize = .safe,
+                    .strip = true,
+                    .imports = imports,
+                }),
+            }), .{
+                .dest_dir = .{
+                    .override = .{
+                        .custom = triple,
+                    },
                 },
-            }),
-        }), .{
-            .dest_dir = .{
-                .override = .{
-                    .custom = try t.zigTriple(b.allocator),
-                },
-            },
-        }).step);
+            }).step);
+        }
     }
+}
+
+/// Scans `projects/` for project directories, sorted by name so the build graph is deterministic.
+fn discoverProjects(b: *std.Build) ![]const Project {
+    const io = b.graph.io;
+    const root = b.root.root_dir.handle;
+
+    // The configure step is cached, so tell it to re-run when projects are added or removed.
+    b.dependOnDirectoryMetadata(b.path("projects"));
+
+    var names: std.ArrayList([]const u8) = .empty;
+    var projects_dir = try root.openDir(io, "projects", .{ .iterate = true });
+    defer projects_dir.close(io);
+    var it = projects_dir.iterate();
+    while (try it.next(io)) |entry| {
+        if (entry.kind == .directory) try names.append(b.allocator, b.dupe(entry.name));
+    }
+    std.mem.sort([]const u8, names.items, {}, struct {
+        fn lessThan(_: void, lhs: []const u8, rhs: []const u8) bool {
+            return std.mem.lessThan(u8, lhs, rhs);
+        }
+    }.lessThan);
+
+    var projects: std.ArrayList(Project) = .empty;
+    for (names.items) |name| {
+        const dir = b.pathJoin(&.{ "projects", name });
+        const project: Project = .{
+            .name = name,
+            .dir = dir,
+            .has_root = try exists(b, b.pathJoin(&.{ dir, "src/root.zig" })),
+            .has_main = try exists(b, b.pathJoin(&.{ dir, "src/main.zig" })),
+            .has_tests = try exists(b, b.pathJoin(&.{ dir, "tests" })),
+        };
+
+        // Re-run configure when a project gains or loses a src/ or tests/ dir, root.zig, main.zig or test file.
+        b.dependOnDirectoryMetadata(b.path(dir));
+        if (try exists(b, b.pathJoin(&.{ dir, "src" }))) b.dependOnDirectoryMetadata(b.path(b.pathJoin(&.{ dir, "src" })));
+        if (project.has_tests) b.dependOnDirectoryMetadata(b.path(b.pathJoin(&.{ dir, "tests" })));
+
+        try projects.append(b.allocator, project);
+    }
+    return projects.items;
+}
+
+fn exists(b: *std.Build, sub_path: []const u8) !bool {
+    b.root.root_dir.handle.access(b.graph.io, sub_path, .{}) catch |err| switch (err) {
+        error.FileNotFound => return false,
+        else => return err,
+    };
+    return true;
+}
+
+/// eg: doup_cli -> doup, doup_server -> doup_server
+fn exeName(project_name: []const u8) []const u8 {
+    if (std.mem.endsWith(u8, project_name, "_cli")) return project_name[0 .. project_name.len - "_cli".len];
+    return project_name;
 }

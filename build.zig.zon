@@ -6,7 +6,8 @@
     .paths = .{
         "build.zig",
         "build.zig.zon",
-        "src",
+        "build",
+        "projects",
         "LICENSE",
         "README.md",
     },

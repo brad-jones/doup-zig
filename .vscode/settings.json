@@ -39,5 +39,7 @@
     "env": {
       "DIRENV_LOG_FORMAT": ""
     }
-  }
+  },
+  "zig.testArgs": ["build", "test", "-Dtest-filter=${filter}", "--summary", "failures"],
+  "zig.debugTestArgs": ["build", "test:debug", "-Dtest-file=${path}", "-Dtest-filter=${filter}"],
 }
