@@ -22,6 +22,9 @@
   "[typescript]": {
     "editor.defaultFormatter": "dprint.dprint"
   },
+  "[zig]": {
+    "editor.defaultFormatter": "dprint.dprint"
+  },
   "editor.codeActionsOnSave": {
     "source.organizeImports": "explicit"
   },
