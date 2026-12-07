@@ -1,0 +1,22 @@
+$schema: https://microsoft.github.io/apm/specs/schemas/manifest-v0.1.schema.json
+name: doup
+version: 0.0.0
+targets:
+  - claude
+  - copilot
+dependencies:
+  apm:
+    - github/awesome-copilot/skills/git-commit#main
+    - tttpob/bioinfo-skills/pixi#main
+  lsp:
+    - name: zls
+      command: zls
+      extensionToLanguage:
+        ".zig": zig
+        ".zon": zig
+includes: auto
+scripts: {}
+compilation:
+  exclude:
+    - ".pixi/**"
+    - "node_modules/**"

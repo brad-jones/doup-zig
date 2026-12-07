@@ -1,0 +1,657 @@
+lockfile_version: '4'
+apm_version: 0.39.4
+manifest_targets:
+- claude
+- copilot
+dependencies:
+- repo_url: github/awesome-copilot
+  name: git-commit
+  host: github.com
+  resolved_commit: 3912db22d7e0383e9acfd5aab88b9c8eec12e717
+  resolved_ref: main
+  version: unknown
+  virtual_path: skills/git-commit
+  is_virtual: true
+  package_type: claude_skill
+  deployed_files:
+  - .agents/skills/git-commit
+  - .agents/skills/git-commit/SKILL.md
+  - .claude/skills/git-commit
+  - .claude/skills/git-commit/SKILL.md
+  deployed_file_hashes:
+    .agents/skills/git-commit/SKILL.md: sha256:a95bb7e996516a1c73df745b0598ba650d7161eb1da559712e8fabb5dacb7c5c
+    .claude/skills/git-commit/SKILL.md: sha256:a95bb7e996516a1c73df745b0598ba650d7161eb1da559712e8fabb5dacb7c5c
+  content_hash: sha256:4dd3e1b182db4b2313a255c68bc07abb93a6398c10f3a8b8a75758f77cff99b8
+- repo_url: tttpob/bioinfo-skills
+  name: pixi
+  host: github.com
+  resolved_commit: 3eac669e5f7abb0d65e64963cd49ac2ad8938fda
+  resolved_ref: main
+  version: unknown
+  virtual_path: pixi
+  is_virtual: true
+  package_type: claude_skill
+  deployed_files:
+  - .agents/skills/pixi
+  - .agents/skills/pixi/README.md
+  - .agents/skills/pixi/SKILL.md
+  - .agents/skills/pixi/references/official-docs.md
+  - .agents/skills/pixi/references/official/LICENSE
+  - .agents/skills/pixi/references/official/conda-pypi.md
+  - .agents/skills/pixi/references/official/configuration.md
+  - .agents/skills/pixi/references/official/environment.md
+  - .agents/skills/pixi/references/official/first-workspace.md
+  - .agents/skills/pixi/references/official/global-tools.md
+  - .agents/skills/pixi/references/official/llms.txt
+  - .agents/skills/pixi/references/official/lock-file.md
+  - .agents/skills/pixi/references/official/manifest.md
+  - .agents/skills/pixi/references/official/multi-environment.md
+  - .agents/skills/pixi/references/official/pyproject.md
+  - .agents/skills/pixi/references/official/sources.json
+  - .agents/skills/pixi/references/official/tasks.md
+  - .agents/skills/pixi/workflows/dependencies.md
+  - .agents/skills/pixi/workflows/environments.md
+  - .agents/skills/pixi/workflows/global.md
+  - .agents/skills/pixi/workflows/initialize.md
+  - .agents/skills/pixi/workflows/inspect.md
+  - .agents/skills/pixi/workflows/run.md
+  - .claude/skills/pixi
+  - .claude/skills/pixi/README.md
+  - .claude/skills/pixi/SKILL.md
+  - .claude/skills/pixi/references/official-docs.md
+  - .claude/skills/pixi/references/official/LICENSE
+  - .claude/skills/pixi/references/official/conda-pypi.md
+  - .claude/skills/pixi/references/official/configuration.md
+  - .claude/skills/pixi/references/official/environment.md
+  - .claude/skills/pixi/references/official/first-workspace.md
+  - .claude/skills/pixi/references/official/global-tools.md
+  - .claude/skills/pixi/references/official/llms.txt
+  - .claude/skills/pixi/references/official/lock-file.md
+  - .claude/skills/pixi/references/official/manifest.md
+  - .claude/skills/pixi/references/official/multi-environment.md
+  - .claude/skills/pixi/references/official/pyproject.md
+  - .claude/skills/pixi/references/official/sources.json
+  - .claude/skills/pixi/references/official/tasks.md
+  - .claude/skills/pixi/workflows/dependencies.md
+  - .claude/skills/pixi/workflows/environments.md
+  - .claude/skills/pixi/workflows/global.md
+  - .claude/skills/pixi/workflows/initialize.md
+  - .claude/skills/pixi/workflows/inspect.md
+  - .claude/skills/pixi/workflows/run.md
+  deployed_file_hashes:
+    .agents/skills/pixi/README.md: sha256:206b8488b0c67409e8a93070898c22bb0023d60273bc6a0809acf83f88087045
+    .agents/skills/pixi/SKILL.md: sha256:50a5b73ac6d95873eafd582a2ccaabaaa61ee743668b277bdc95d8dcaf426de0
+    .agents/skills/pixi/references/official-docs.md: sha256:adedc9dbfe89a5aa632e961aee85562e795a59c3515c15fc1d48ca84fbe704e4
+    .agents/skills/pixi/references/official/LICENSE: sha256:679d42a76b82a6dc20ffd9048ab45fb2e5557a526113aaedc7419e12f3cfab38
+    .agents/skills/pixi/references/official/conda-pypi.md: sha256:a30189bb4061e98e8434c10fd68af67c653fc3d6726ec07264043e87c71e7de1
+    .agents/skills/pixi/references/official/configuration.md: sha256:d233e46c54597d1ab90e5143020cbd30c3596257042cf24b4ef7c800b6b26329
+    .agents/skills/pixi/references/official/environment.md: sha256:0cd310606001ec7f89268bbaaf0325cd2e91f4645593749b100bbfe745089ffa
+    .agents/skills/pixi/references/official/first-workspace.md: sha256:9f6d61e007c2bf46952e864ac3308072176e58ac2f852a827e1d539891b6c0a3
+    .agents/skills/pixi/references/official/global-tools.md: sha256:ad466962993fb0585e221d4e5067aa96be04958153303a95362044ebaa57af80
+    .agents/skills/pixi/references/official/llms.txt: sha256:b2247b656304fba491c8007d534fed8793110de9ec94f8c62e97642e472bbba0
+    .agents/skills/pixi/references/official/lock-file.md: sha256:e56e645d73309aa52b2551b2ed722857d8dfbfc2a7175eefd98247d4a7bde8f6
+    .agents/skills/pixi/references/official/manifest.md: sha256:542fa28a913eca4b0ebfcd693bd60733d5beae8978672ee3a30149c95bb81210
+    .agents/skills/pixi/references/official/multi-environment.md: sha256:05fab07c2911bb4e5bdb9287ee864e83d97c08a46f88304cfc45e6b3ddf13033
+    .agents/skills/pixi/references/official/pyproject.md: sha256:364ac61a2d50f16810973db873061bb9ee9baf69abc8d0cb956f47f511e61d9b
+    .agents/skills/pixi/references/official/sources.json: sha256:d36d25c00584f410ee2551bff272d837533781948764cc53afb2e1f719a64ebf
+    .agents/skills/pixi/references/official/tasks.md: sha256:13c30a43bded864724d4cba729d5e5fd75cfd3d2e262a339753506cafb30cc8e
+    .agents/skills/pixi/workflows/dependencies.md: sha256:a75fb1bd363b6b5902023b8b7a0207186175b97c398f23a1b9688f1352f4f45c
+    .agents/skills/pixi/workflows/environments.md: sha256:12fa6a690da3513ce667f5370f1d0f0a250ce350f382aa629a00ad130b78646a
+    .agents/skills/pixi/workflows/global.md: sha256:2bd419f7bf4dd5b3c40ddba7a343087723e7032d79f58530ac337cebad5a1713
+    .agents/skills/pixi/workflows/initialize.md: sha256:2d1b1895ccd227af6382366c346edaa8f64d3a85417476ace9ae4613b0e1a83d
+    .agents/skills/pixi/workflows/inspect.md: sha256:7a72d64ac6b6d5bdfef14b05893605ff83343bfd5750d23c21c7a763792fbc28
+    .agents/skills/pixi/workflows/run.md: sha256:d1a7b8e169b8aa84f211db4b1f49b3b8e7e04439351cdbfc38e5ba6aaac468bd
+    .claude/skills/pixi/README.md: sha256:206b8488b0c67409e8a93070898c22bb0023d60273bc6a0809acf83f88087045
+    .claude/skills/pixi/SKILL.md: sha256:50a5b73ac6d95873eafd582a2ccaabaaa61ee743668b277bdc95d8dcaf426de0
+    .claude/skills/pixi/references/official-docs.md: sha256:adedc9dbfe89a5aa632e961aee85562e795a59c3515c15fc1d48ca84fbe704e4
+    .claude/skills/pixi/references/official/LICENSE: sha256:679d42a76b82a6dc20ffd9048ab45fb2e5557a526113aaedc7419e12f3cfab38
+    .claude/skills/pixi/references/official/conda-pypi.md: sha256:a30189bb4061e98e8434c10fd68af67c653fc3d6726ec07264043e87c71e7de1
+    .claude/skills/pixi/references/official/configuration.md: sha256:d233e46c54597d1ab90e5143020cbd30c3596257042cf24b4ef7c800b6b26329
+    .claude/skills/pixi/references/official/environment.md: sha256:0cd310606001ec7f89268bbaaf0325cd2e91f4645593749b100bbfe745089ffa
+    .claude/skills/pixi/references/official/first-workspace.md: sha256:9f6d61e007c2bf46952e864ac3308072176e58ac2f852a827e1d539891b6c0a3
+    .claude/skills/pixi/references/official/global-tools.md: sha256:ad466962993fb0585e221d4e5067aa96be04958153303a95362044ebaa57af80
+    .claude/skills/pixi/references/official/llms.txt: sha256:b2247b656304fba491c8007d534fed8793110de9ec94f8c62e97642e472bbba0
+    .claude/skills/pixi/references/official/lock-file.md: sha256:e56e645d73309aa52b2551b2ed722857d8dfbfc2a7175eefd98247d4a7bde8f6
+    .claude/skills/pixi/references/official/manifest.md: sha256:542fa28a913eca4b0ebfcd693bd60733d5beae8978672ee3a30149c95bb81210
+    .claude/skills/pixi/references/official/multi-environment.md: sha256:05fab07c2911bb4e5bdb9287ee864e83d97c08a46f88304cfc45e6b3ddf13033
+    .claude/skills/pixi/references/official/pyproject.md: sha256:364ac61a2d50f16810973db873061bb9ee9baf69abc8d0cb956f47f511e61d9b
+    .claude/skills/pixi/references/official/sources.json: sha256:d36d25c00584f410ee2551bff272d837533781948764cc53afb2e1f719a64ebf
+    .claude/skills/pixi/references/official/tasks.md: sha256:13c30a43bded864724d4cba729d5e5fd75cfd3d2e262a339753506cafb30cc8e
+    .claude/skills/pixi/workflows/dependencies.md: sha256:a75fb1bd363b6b5902023b8b7a0207186175b97c398f23a1b9688f1352f4f45c
+    .claude/skills/pixi/workflows/environments.md: sha256:12fa6a690da3513ce667f5370f1d0f0a250ce350f382aa629a00ad130b78646a
+    .claude/skills/pixi/workflows/global.md: sha256:2bd419f7bf4dd5b3c40ddba7a343087723e7032d79f58530ac337cebad5a1713
+    .claude/skills/pixi/workflows/initialize.md: sha256:2d1b1895ccd227af6382366c346edaa8f64d3a85417476ace9ae4613b0e1a83d
+    .claude/skills/pixi/workflows/inspect.md: sha256:7a72d64ac6b6d5bdfef14b05893605ff83343bfd5750d23c21c7a763792fbc28
+    .claude/skills/pixi/workflows/run.md: sha256:d1a7b8e169b8aa84f211db4b1f49b3b8e7e04439351cdbfc38e5ba6aaac468bd
+  content_hash: sha256:97f3eee9be68541f7f4d948811b0aa9d96b15c7e351270cb542c99843492448e
+deployments:
+- kind: project-relative
+  target: claude
+  value: .claude/skills/git-commit
+  runtime: null
+  scope: project
+  owners:
+  - github/awesome-copilot/skills/git-commit
+  active_owner: github/awesome-copilot/skills/git-commit
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/git-commit/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - github/awesome-copilot/skills/git-commit
+  active_owner: github/awesome-copilot/skills/git-commit
+  content_hash: sha256:a95bb7e996516a1c73df745b0598ba650d7161eb1da559712e8fabb5dacb7c5c
+- kind: project-relative
+  target: claude
+  value: .claude/skills/pixi
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/pixi/README.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:206b8488b0c67409e8a93070898c22bb0023d60273bc6a0809acf83f88087045
+- kind: project-relative
+  target: claude
+  value: .claude/skills/pixi/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:50a5b73ac6d95873eafd582a2ccaabaaa61ee743668b277bdc95d8dcaf426de0
+- kind: project-relative
+  target: claude
+  value: .claude/skills/pixi/references/official-docs.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:adedc9dbfe89a5aa632e961aee85562e795a59c3515c15fc1d48ca84fbe704e4
+- kind: project-relative
+  target: claude
+  value: .claude/skills/pixi/references/official/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:679d42a76b82a6dc20ffd9048ab45fb2e5557a526113aaedc7419e12f3cfab38
+- kind: project-relative
+  target: claude
+  value: .claude/skills/pixi/references/official/conda-pypi.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:a30189bb4061e98e8434c10fd68af67c653fc3d6726ec07264043e87c71e7de1
+- kind: project-relative
+  target: claude
+  value: .claude/skills/pixi/references/official/configuration.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:d233e46c54597d1ab90e5143020cbd30c3596257042cf24b4ef7c800b6b26329
+- kind: project-relative
+  target: claude
+  value: .claude/skills/pixi/references/official/environment.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:0cd310606001ec7f89268bbaaf0325cd2e91f4645593749b100bbfe745089ffa
+- kind: project-relative
+  target: claude
+  value: .claude/skills/pixi/references/official/first-workspace.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:9f6d61e007c2bf46952e864ac3308072176e58ac2f852a827e1d539891b6c0a3
+- kind: project-relative
+  target: claude
+  value: .claude/skills/pixi/references/official/global-tools.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:ad466962993fb0585e221d4e5067aa96be04958153303a95362044ebaa57af80
+- kind: project-relative
+  target: claude
+  value: .claude/skills/pixi/references/official/llms.txt
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:b2247b656304fba491c8007d534fed8793110de9ec94f8c62e97642e472bbba0
+- kind: project-relative
+  target: claude
+  value: .claude/skills/pixi/references/official/lock-file.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:e56e645d73309aa52b2551b2ed722857d8dfbfc2a7175eefd98247d4a7bde8f6
+- kind: project-relative
+  target: claude
+  value: .claude/skills/pixi/references/official/manifest.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:542fa28a913eca4b0ebfcd693bd60733d5beae8978672ee3a30149c95bb81210
+- kind: project-relative
+  target: claude
+  value: .claude/skills/pixi/references/official/multi-environment.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:05fab07c2911bb4e5bdb9287ee864e83d97c08a46f88304cfc45e6b3ddf13033
+- kind: project-relative
+  target: claude
+  value: .claude/skills/pixi/references/official/pyproject.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:364ac61a2d50f16810973db873061bb9ee9baf69abc8d0cb956f47f511e61d9b
+- kind: project-relative
+  target: claude
+  value: .claude/skills/pixi/references/official/sources.json
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:d36d25c00584f410ee2551bff272d837533781948764cc53afb2e1f719a64ebf
+- kind: project-relative
+  target: claude
+  value: .claude/skills/pixi/references/official/tasks.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:13c30a43bded864724d4cba729d5e5fd75cfd3d2e262a339753506cafb30cc8e
+- kind: project-relative
+  target: claude
+  value: .claude/skills/pixi/workflows/dependencies.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:a75fb1bd363b6b5902023b8b7a0207186175b97c398f23a1b9688f1352f4f45c
+- kind: project-relative
+  target: claude
+  value: .claude/skills/pixi/workflows/environments.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:12fa6a690da3513ce667f5370f1d0f0a250ce350f382aa629a00ad130b78646a
+- kind: project-relative
+  target: claude
+  value: .claude/skills/pixi/workflows/global.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:2bd419f7bf4dd5b3c40ddba7a343087723e7032d79f58530ac337cebad5a1713
+- kind: project-relative
+  target: claude
+  value: .claude/skills/pixi/workflows/initialize.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:2d1b1895ccd227af6382366c346edaa8f64d3a85417476ace9ae4613b0e1a83d
+- kind: project-relative
+  target: claude
+  value: .claude/skills/pixi/workflows/inspect.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:7a72d64ac6b6d5bdfef14b05893605ff83343bfd5750d23c21c7a763792fbc28
+- kind: project-relative
+  target: claude
+  value: .claude/skills/pixi/workflows/run.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:d1a7b8e169b8aa84f211db4b1f49b3b8e7e04439351cdbfc38e5ba6aaac468bd
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/git-commit
+  runtime: null
+  scope: project
+  owners:
+  - github/awesome-copilot/skills/git-commit
+  active_owner: github/awesome-copilot/skills/git-commit
+  content_hash: null
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/git-commit/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - github/awesome-copilot/skills/git-commit
+  active_owner: github/awesome-copilot/skills/git-commit
+  content_hash: sha256:a95bb7e996516a1c73df745b0598ba650d7161eb1da559712e8fabb5dacb7c5c
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/pixi
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: null
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/pixi/README.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:206b8488b0c67409e8a93070898c22bb0023d60273bc6a0809acf83f88087045
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/pixi/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:50a5b73ac6d95873eafd582a2ccaabaaa61ee743668b277bdc95d8dcaf426de0
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/pixi/references/official-docs.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:adedc9dbfe89a5aa632e961aee85562e795a59c3515c15fc1d48ca84fbe704e4
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/pixi/references/official/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:679d42a76b82a6dc20ffd9048ab45fb2e5557a526113aaedc7419e12f3cfab38
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/pixi/references/official/conda-pypi.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:a30189bb4061e98e8434c10fd68af67c653fc3d6726ec07264043e87c71e7de1
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/pixi/references/official/configuration.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:d233e46c54597d1ab90e5143020cbd30c3596257042cf24b4ef7c800b6b26329
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/pixi/references/official/environment.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:0cd310606001ec7f89268bbaaf0325cd2e91f4645593749b100bbfe745089ffa
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/pixi/references/official/first-workspace.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:9f6d61e007c2bf46952e864ac3308072176e58ac2f852a827e1d539891b6c0a3
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/pixi/references/official/global-tools.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:ad466962993fb0585e221d4e5067aa96be04958153303a95362044ebaa57af80
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/pixi/references/official/llms.txt
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:b2247b656304fba491c8007d534fed8793110de9ec94f8c62e97642e472bbba0
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/pixi/references/official/lock-file.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:e56e645d73309aa52b2551b2ed722857d8dfbfc2a7175eefd98247d4a7bde8f6
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/pixi/references/official/manifest.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:542fa28a913eca4b0ebfcd693bd60733d5beae8978672ee3a30149c95bb81210
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/pixi/references/official/multi-environment.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:05fab07c2911bb4e5bdb9287ee864e83d97c08a46f88304cfc45e6b3ddf13033
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/pixi/references/official/pyproject.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:364ac61a2d50f16810973db873061bb9ee9baf69abc8d0cb956f47f511e61d9b
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/pixi/references/official/sources.json
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:d36d25c00584f410ee2551bff272d837533781948764cc53afb2e1f719a64ebf
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/pixi/references/official/tasks.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:13c30a43bded864724d4cba729d5e5fd75cfd3d2e262a339753506cafb30cc8e
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/pixi/workflows/dependencies.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:a75fb1bd363b6b5902023b8b7a0207186175b97c398f23a1b9688f1352f4f45c
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/pixi/workflows/environments.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:12fa6a690da3513ce667f5370f1d0f0a250ce350f382aa629a00ad130b78646a
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/pixi/workflows/global.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:2bd419f7bf4dd5b3c40ddba7a343087723e7032d79f58530ac337cebad5a1713
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/pixi/workflows/initialize.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:2d1b1895ccd227af6382366c346edaa8f64d3a85417476ace9ae4613b0e1a83d
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/pixi/workflows/inspect.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:7a72d64ac6b6d5bdfef14b05893605ff83343bfd5750d23c21c7a763792fbc28
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/pixi/workflows/run.md
+  runtime: null
+  scope: project
+  owners:
+  - tttpob/bioinfo-skills/pixi
+  active_owner: tttpob/bioinfo-skills/pixi
+  content_hash: sha256:d1a7b8e169b8aa84f211db4b1f49b3b8e7e04439351cdbfc38e5ba6aaac468bd
+- kind: project-relative
+  target: copilot
+  value: .github/instructions/apm.instructions.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:248cba2eb533768e960dbc31c78f660581f4b5457075aaaa3bcb6786b258fc65
+- kind: project-relative
+  target: copilot
+  value: .github/instructions/git.instructions.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:6aa4074dac0f5050e00d185fa230f85ec4f7ddc39ac4de80e3f90b0412685336
+- kind: project-relative
+  target: copilot
+  value: .github/instructions/pixi.instructions.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:b2cb7edf9fd7ea252ee0aeea460351fb86fe322105e8961df631d7f080ed1c00
+- kind: project-relative
+  target: copilot
+  value: .github/instructions/task.instructions.md
+  runtime: null
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:65fc9bf3ead2cb5bdc8d70ec51c78b827eaff0f8d1fc9f8623c0132260127f6b
+- kind: uri
+  target: lsp
+  value: zls
+  runtime: claude
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: uri
+  target: lsp
+  value: zls
+  runtime: copilot
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+lsp_servers:
+- zls
+lsp_configs:
+  zls:
+    name: zls
+    command: zls
+    extensionToLanguage:
+      .zig: zig
+      .zon: zig
+lsp_target_servers:
+  claude:
+  - zls
+  copilot:
+  - zls
+lsp_config_provenance:
+  zls: project:.
+local_deployed_files:
+- .github/instructions/apm.instructions.md
+- .github/instructions/git.instructions.md
+- .github/instructions/pixi.instructions.md
+- .github/instructions/task.instructions.md
+local_deployed_file_hashes:
+  .github/instructions/apm.instructions.md: sha256:248cba2eb533768e960dbc31c78f660581f4b5457075aaaa3bcb6786b258fc65
+  .github/instructions/git.instructions.md: sha256:6aa4074dac0f5050e00d185fa230f85ec4f7ddc39ac4de80e3f90b0412685336
+  .github/instructions/pixi.instructions.md: sha256:b2cb7edf9fd7ea252ee0aeea460351fb86fe322105e8961df631d7f080ed1c00
+  .github/instructions/task.instructions.md: sha256:65fc9bf3ead2cb5bdc8d70ec51c78b827eaff0f8d1fc9f8623c0132260127f6b

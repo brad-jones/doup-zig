@@ -1,0 +1,72 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+# https://taskfile.dev
+version: 3
+
+dotenv: [".env"]
+set: [pipefail]
+shopt: [globstar]
+run: when_changed
+
+tasks:
+  init:
+    desc: Setup dev env (anything that pixi can't install and setup for us).
+    status:
+      - '[ "$DIRENV_INIT" -eq "1" ]'
+    cmds:
+      - task: init:git
+      - task: init:lefthook
+      - task: init:bun
+      - task: init:apm
+
+  init:git:
+    desc: Setup git configuration for the project.
+    sources:
+      - Taskfile.yaml
+    generates:
+      - .git/initialized
+    cmds:
+      - git config pull.rebase true
+      - git config core.editor "code --wait"
+      - git config commit.template "$PWD/.gitmsgtpl"
+      - echo "1" > .git/initialized
+
+  init:lefthook:
+    desc: Install git hooks using lefthook for the project.
+    if: '[ -z "$CI" ]'
+    sources:
+      - ./.lefthook/**/*
+      - lefthook.yaml
+    generates:
+      - .git/hooks/**/*
+    cmds:
+      - lefthook install -f
+
+  init:bun:
+    desc: Install node_modules using Bun.
+    sources:
+      - package.json
+    generates:
+      - bun.lock
+    cmds:
+      - bun install {{if .CI}}--frozen-lockfile{{end}}
+
+  init:apm:
+    if: '[ -z "$CI" ]'
+    sources:
+      - ./.apm/**/*
+      - apm.yml
+    cmds:
+      - apm install {{if .APM_TARGET}}--target {{.APM_TARGET}}{{end}}
+      - apm compile --clean {{if .APM_TARGET}}--target {{.APM_TARGET}}{{end}}
+
+  fmt:
+    desc: Format the code to ensure everything looks consistently the same and easy to read.
+    cmds:
+      - dprint fmt
+
+  lint:
+    desc: Lint our code base to ensure we maintain decent quality.
+    cmds:
+      # COMMIT_RANGE (eg: base..head) is set in CI to only check the PR's commits.
+      - convco check {{.COMMIT_RANGE}}
+      - dprint check

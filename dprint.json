@@ -1,0 +1,38 @@
+{
+  "lineWidth": 120,
+  "indentWidth": 2,
+  "useTabs": false,
+  "newLineKind": "lf",
+  "json": {
+  },
+  "markdown": {
+    "textWrap": "always"
+  },
+  "toml": {
+  },
+  "yaml": {
+  },
+  "typescript": {
+    "deno": true,
+    "lineWidth": 120,
+  },
+  "excludes": [
+    "**/.git",
+    "**/.pixi",
+    "**/.task",
+    "**/apm_modules",
+    "pixi.lock",
+    "bun.lock",
+    "apm.lock.yaml",
+    "CHANGELOG.md",
+    "AGENTS.md",
+    "CLAUDE.md"
+  ],
+  "plugins": [
+    "npm:@dprint/json@0.26.0",
+    "npm:@dprint/toml@0.10.0",
+    "npm:@dprint/markdown@0.29.0",
+    "npm:dprint-plugin-yaml@0.6.0",
+    "npm:@dprint/typescript@0.101.0",
+  ]
+}
