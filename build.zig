@@ -6,7 +6,7 @@ const std = @import("std");
 ///   projects/<name>/src/main.zig  -> executable `<name>` (minus any `_cli` suffix, eg: doup_cli -> doup)
 ///   projects/<name>/tests/*.zig   -> one integration test binary per file
 ///
-/// Unit tests live inline in the `src/` files.
+/// Unit tests live inline in the `src/` files, every other `src/**/*.zig` file gets its own unit test binary.
 ///
 /// `-Dtest-reporter=pretty` swaps Zig's test runner for `build/test_runner.zig`, which lists every test Bun-style.
 const Project = struct {
@@ -108,6 +108,49 @@ pub fn build(b: *std.Build) !void {
             .module = exe.artifact.root_module,
             .step = unit_test_step,
         });
+    }
+
+    // Zig only collects the tests of root.zig/main.zig themselves, not those of the files they import.
+    // So every other *.zig file under src/ (recursively) becomes its own unit test binary,
+    // which is how tests in any such file get discovered without any registration.
+    // NB: such a file can only import siblings & children, a `../` import would escape its module root.
+    for (projects) |project| {
+        const src_path = b.pathJoin(&.{ project.dir, "src" });
+        if (!try exists(b, src_path)) continue;
+        var src_dir = try b.root.root_dir.handle.openDir(b.graph.io, src_path, .{ .iterate = true });
+        defer src_dir.close(b.graph.io);
+        var walker = try src_dir.walk(b.allocator);
+        defer walker.deinit();
+        var files: std.ArrayList([]const u8) = .empty;
+        while (try walker.next(b.graph.io)) |entry| {
+            switch (entry.kind) {
+                .directory => b.dependOnDirectoryMetadata(b.path(b.pathJoin(&.{ src_path, entry.path }))),
+                .file => {
+                    if (!std.mem.endsWith(u8, entry.path, ".zig")) continue;
+                    if (std.mem.eql(u8, entry.path, "root.zig") or std.mem.eql(u8, entry.path, "main.zig")) continue;
+                    try files.append(b.allocator, b.dupe(entry.path));
+                },
+                else => {},
+            }
+        }
+        std.mem.sort([]const u8, files.items, {}, struct {
+            fn lessThan(_: void, lhs: []const u8, rhs: []const u8) bool {
+                return std.mem.lessThan(u8, lhs, rhs);
+            }
+        }.lessThan);
+        for (files.items) |sub_path| {
+            const file = b.pathJoin(&.{ src_path, sub_path });
+            try suites.append(b.allocator, .{
+                .match = file,
+                .root = file,
+                .step = unit_test_step,
+                .module = b.createModule(.{
+                    .root_source_file = b.path(file),
+                    .target = target,
+                    .imports = imports,
+                }),
+            });
+        }
     }
 
     // Integration tests live in each project's tests/ dir,
