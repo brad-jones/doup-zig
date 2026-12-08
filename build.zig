@@ -22,10 +22,19 @@ pub fn build(b: *std.Build) !void {
     const optimize = b.standardOptimizeOption(.{});
     const projects = try discoverProjects(b);
 
+    // Every dependency declared in build.zig.zon is imported by name, so adding one needs no change here.
+    // NB: this expects each dependency to expose a module named after the dependency itself (the Zig convention).
+    var import_list: std.ArrayList(std.Build.Module.Import) = .empty;
+    var dep_imports: std.ArrayList(std.Build.Module.Import) = .empty;
+    for (b.available_deps) |available| {
+        const dep = b.dependency(available[0], .{ .target = target, .optimize = optimize });
+        try dep_imports.append(b.allocator, .{ .name = available[0], .module = dep.module(available[0]) });
+    }
+    try import_list.appendSlice(b.allocator, dep_imports.items);
+
     // Define the public modules, one per project with a src/root.zig
     const LibModule = struct { project: Project, module: *std.Build.Module };
     var libs: std.ArrayList(LibModule) = .empty;
-    var import_list: std.ArrayList(std.Build.Module.Import) = .empty;
     for (projects) |project| {
         if (!project.has_root) continue;
         const module = b.addModule(project.name, .{
@@ -36,7 +45,7 @@ pub fn build(b: *std.Build) !void {
         try import_list.append(b.allocator, .{ .name = project.name, .module = module });
     }
 
-    // Let the public modules import each other
+    // Let the public modules import each other & the dependencies
     const imports = import_list.items;
     for (libs.items) |lib| {
         for (imports) |import| {

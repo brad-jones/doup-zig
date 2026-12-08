@@ -11,6 +11,7 @@
 node_modules/
 .zig-cache/
 zig-out/
+zig-pkg/
 
 # APM dependencies
 # NB: Despite the guidance from the APM documentation, we are going to ignore

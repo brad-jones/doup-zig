@@ -1,6 +1,12 @@
 .{
     .name = .doup,
     .version = "0.1.0",
+    .dependencies = .{
+        .stringz = .{
+            .url = "git+https://github.com/definitepotato/stringz#829e44b5b591d6803c78af8b5aa9418195f03613",
+            .hash = "stringz-0.1.0-6rrdctrJAQBl2DYnxZWchR9M2EGj4uVw8iHPnwkqH2yc",
+        },
+    },
     .fingerprint = 0xd4c6cfda4b6fe20f,
     .minimum_zig_version = "0.17.1",
     .paths = .{
