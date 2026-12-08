@@ -1,3 +1,3 @@
-# doup-cli
+# doup_cli
 
 TODO

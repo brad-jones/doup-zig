@@ -1,3 +1,3 @@
-# doup-core
+# doup_core
 
 TODO
