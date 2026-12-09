@@ -22,12 +22,17 @@ pub fn build(b: *std.Build) !void {
     const optimize = b.standardOptimizeOption(.{});
     const projects = try discoverProjects(b);
 
-    // Every dependency declared in build.zig.zon is imported by name, so adding one needs no change here.
+    // Every dependency declared in build.zig.zon is imported by name, so adding one needs no change here (unless its
+    // build.zig has no `optimize` option, see `deps_without_optimize`).
     // NB: this expects each dependency to expose a module named after the dependency itself (the Zig convention).
     var import_list: std.ArrayList(std.Build.Module.Import) = .empty;
     var dep_imports: std.ArrayList(std.Build.Module.Import) = .empty;
     for (b.available_deps) |available| {
-        const dep = b.dependency(available[0], .{ .target = target, .optimize = optimize });
+        // Zig fails the build when a dependency is passed an option it doesn't declare.
+        const dep = if (isInList(&deps_without_optimize, available[0]))
+            b.dependency(available[0], .{ .target = target })
+        else
+            b.dependency(available[0], .{ .target = target, .optimize = optimize });
         try dep_imports.append(b.allocator, .{ .name = available[0], .module = dep.module(available[0]) });
     }
     try import_list.appendSlice(b.allocator, dep_imports.items);
@@ -209,6 +214,8 @@ pub fn build(b: *std.Build) !void {
             },
         });
         const run_tests = b.addRunArtifact(tests);
+        // So `zig build test -Dtarget=<other>` checks every test compiles for that target, running what the host can.
+        run_tests.skip_foreign_checks = true;
         if (test_reporter == .pretty) {
             // Inheriting stdio streams the output live (one binary at a time) & means the step always re-runs.
             run_tests.stdio = .inherit;
@@ -332,6 +339,15 @@ fn ownTestsFilter(b: *std.Build, root_file: []const u8) !?[]const u8 {
         if (!std.mem.eql(u8, other, own) and std.mem.find(u8, other, own) != null) return null;
     }
     return own;
+}
+
+/// Dependencies whose build.zig has no `optimize` option (no `standardOptimizeOption`), so must not be passed one.
+/// Their modules leave `optimize` unset, so inherit it from whatever imports them.
+const deps_without_optimize = [_][]const u8{"zig-rsa"};
+
+fn isInList(list: []const []const u8, name: []const u8) bool {
+    for (list) |item| if (std.mem.eql(u8, item, name)) return true;
+    return false;
 }
 
 fn exists(b: *std.Build, sub_path: []const u8) !bool {
