@@ -22,6 +22,10 @@
             .url = "git+https://github.com/brad-jones/yayl#ae9f53edc32190e6574c5a0ca5cc47387f83f155",
             .hash = "yayl-0.20.2-hQvbqF3lFQCTX-Z3RI3pjoTd1or6YDS0KEyWTNV5MwfL",
         },
+        .@"zig-rsa" = .{
+            .url = "git+https://github.com/deatil/zig-rsa#3abdf35c62030f9eece685d16ece98ab9a4aa277",
+            .hash = "zig_rsa-0.1.16-JhR-HBKFBADtZ3HuH_V-Tr0vs2TydgRjYvVrYwVQzFLp",
+        },
     },
     .fingerprint = 0xd4c6cfda4b6fe20f,
     .minimum_zig_version = "0.17.1",
