@@ -6,6 +6,22 @@
             .url = "git+https://github.com/definitepotato/stringz#829e44b5b591d6803c78af8b5aa9418195f03613",
             .hash = "stringz-0.1.0-6rrdctrJAQBl2DYnxZWchR9M2EGj4uVw8iHPnwkqH2yc",
         },
+        .jsonschema = .{
+            .url = "https://github.com/whiskeytuesday/zig-jsonschema/archive/refs/tags/v0.3.0.tar.gz",
+            .hash = "zig_jsonschema-0.3.0-8Tsc1WfrCQDugdjE7_Htuj7gvwPHbGMuX_6QdhpqVPi3",
+        },
+        .toml = .{
+            .url = "git+https://github.com/sam701/zig-toml?ref=zig-0.17#4a13e49ce7d19ac2df8b87962d9f23c0f5dd5bdd",
+            .hash = "toml-0.3.0-bV14BRmkAQDSILPPyXc31aAXPtJa1Uh8Frug3i6InAUc",
+        },
+        .semver = .{
+            .url = "git+https://github.com/thelastbackspace/zig-semver?ref=v1.0.0#80a9d091fefc42b4e4919803d650e2cdca2a9db4",
+            .hash = "semver-1.0.0-FR-0mcGoAgAvt7nQKrNe0KZgZRQjAFFZn1uYJtUcEcqT",
+        },
+        .yayl = .{
+            .url = "git+https://github.com/brad-jones/yayl#ae9f53edc32190e6574c5a0ca5cc47387f83f155",
+            .hash = "yayl-0.20.2-hQvbqF3lFQCTX-Z3RI3pjoTd1or6YDS0KEyWTNV5MwfL",
+        },
     },
     .fingerprint = 0xd4c6cfda4b6fe20f,
     .minimum_zig_version = "0.17.1",

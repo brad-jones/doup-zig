@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/brad-jones/doup-zig/refs/heads/master/projects/doup_config/src/schemas/repo.schema.json",
+  "title": "DoupRepoConfigFile",
+  "description": "Configuration found at the root of a git repo that is to be updated by the doup dependency updater bot. (doup.{json,yaml}) Any string value, other than a plugin's `use` & `registry`, may reference env vars as `${env:NAME}` or `${env:NAME:-default}`, resolved when doup loads the config; `$${env:` gives a literal `${env:`.",
+  "type": "object",
+  "required": ["platform", "ecosystems"],
+  "additionalProperties": false,
+  "$defs": {
+    "plugin": {
+      "description": "A plugin to run, with optional plugin specific configuration.",
+      "type": "object",
+      "required": ["use"],
+      "additionalProperties": false,
+      "properties": {
+        "use": {
+          "description": "Either a plugin package reference in wkg format (namespace:package@version) or a path to an explicit wasm module (eg: ./plugin.wasm). Package references are locked in doup.lock, see `doup lock`, so this must be written literally: env var references (`${env:...}`) are not allowed.",
+          "type": "string",
+          "anyOf": [
+            { "pattern": "^[a-z][a-z0-9]*(-[a-z][a-z0-9]*)*:[a-z][a-z0-9]*(-[a-z][a-z0-9]*)*(@.+)?$" },
+            { "pattern": "^\\S.*\\.wasm$" }
+          ]
+        },
+        "registry": {
+          "description": "Where a package reference is downloaded from, overriding the registry its namespace maps to. Either `host/prefix`, an OCI registry (eg: `ghcr.io/brad-jones` → `ghcr.io/brad-jones/<namespace>/<package>:<version>`), or a bare `host`, a wasm-pkg registry whose metadata is discovered. Only valid with package references. Must be written literally, env var references (`${env:...}`) are not allowed.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9]+([.-]+[A-Za-z0-9]+)*(:[0-9]+)?(/[a-z0-9]+([._-][a-z0-9]+)*)*$"
+        },
+        "with": {
+          "description": "An untyped property bag passed to the plugin, which is free to validate it as it wishes. Merged over the top-level `with`, its own keys win. String values may reference env vars, eg: `${env:SOME_VAR}`, & the bot config's secrets, eg: `${secret:github_token}`, which the plugin only ever sees as a placeholder.",
+          "type": "object"
+        },
+        "network": {
+          "description": "Where the plugin, & every container it runs, may reach on the network. By default every public destination, through doup's proxy. `false` gives it no network at all.",
+          "oneOf": [
+            {
+              "description": "`true` or `false`. Also accepted as a string, as env vars are always strings.",
+              "oneOf": [{ "type": "boolean" }, { "enum": ["true", "false"] }]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "allow": {
+                  "description": "Only these destinations may be reached, empty allows every public destination. The bot config's `network.allow`, when set, limits it further.",
+                  "$ref": "#/$defs/networkRules"
+                },
+                "deny": {
+                  "description": "These destinations may never be reached, wins over `allow`. The bot config's `network.deny` is always added.",
+                  "$ref": "#/$defs/networkRules"
+                },
+                "cache": {
+                  "description": "Whether the plugin's requests may use the shared response cache, defaults to true.",
+                  "oneOf": [{ "type": "boolean" }, { "enum": ["true", "false"] }]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "if": { "properties": { "use": { "pattern": "\\.wasm$" } } },
+      "then": { "not": { "required": ["registry"] } }
+    },
+    "networkRules": {
+      "description": "Hosts (`example.com`, or `*.example.com` for its subdomains), IP addresses & CIDR ranges, each host or IP address optionally limited to a port, eg: `example.com:8443` or `[::1]:8080`. Addresses that are not public (loopback, private, link-local, ...) are only matched by an IP/CIDR rule or by a host without a wildcard.",
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    }
+  },
+  "properties": {
+    "$schema": {
+      "description": "The JSON schema this file conforms to, for editor support.",
+      "type": "string"
+    },
+    "with": {
+      "description": "An untyped property bag shared by every plugin: it is merged into the `with` of the platform & every ecosystem, whose own keys win (a shallow merge). Plugins ignore keys they don't know, so values needed by several plugins can be given once here. String values may reference env vars, eg: `github_token: ${env:GITHUB_TOKEN}`. May reference the bot config's secrets, eg: `${secret:github_token}`.",
+      "type": "object"
+    },
+    "platform": {
+      "description": "The platform that doup will operate against, submitting pull requests with it's dependency updates. Think github, gitlab, bitbucket, etc. ONE MUST BE GIVEN.",
+      "$ref": "#/$defs/plugin"
+    },
+    "ecosystems": {
+      "description": "The ecosystems of dependencies that doup will work to keep up to date. Think npm, nuget, go modules, rust crates, etc. AT LEAST ONE MUST BE GIVEN.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/plugin" }
+    }
+  }
+}
