@@ -7,8 +7,13 @@ const std = @import("std");
 ///   projects/<name>/tests/*.zig   -> one integration test binary per file
 ///
 /// Unit tests live inline in the `src/` files, every other `src/**/*.zig` file gets its own unit test binary.
+/// `-Doptimize` applies to the test binaries too (but for `root.zig`s, whose modules the release builds share), eg: for
+/// benchmarks.
 ///
 /// `-Dtest-reporter=pretty` swaps Zig's test runner for `build/test_runner.zig`, which lists every test Bun-style.
+///
+/// `zig build release` builds every executable for every target in `release_targets` (or its own, see
+/// `release_target_overrides`), `zig build release:<exe>` just the one.
 const Project = struct {
     name: []const u8,
     dir: []const u8,
@@ -23,11 +28,15 @@ pub fn build(b: *std.Build) !void {
     const projects = try discoverProjects(b);
 
     // Every dependency declared in build.zig.zon is imported by name, so adding one needs no change here (unless its
-    // build.zig has no `optimize` option, see `deps_without_optimize`).
+    // build.zig has no `optimize` option, see `deps_without_optimize`, or it's only a file, see `embedded_deps`).
     // NB: this expects each dependency to expose a module named after the dependency itself (the Zig convention).
     var import_list: std.ArrayList(std.Build.Module.Import) = .empty;
     var dep_imports: std.ArrayList(std.Build.Module.Import) = .empty;
     for (b.available_deps) |available| {
+        if (embeddedFile(available[0])) |file| {
+            try dep_imports.append(b.allocator, .{ .name = available[0], .module = embedModule(b, b.dependency(available[0], .{}).path(file)) });
+            continue;
+        }
         // Zig fails the build when a dependency is passed an option it doesn't declare.
         const dep = if (isInList(&deps_without_optimize, available[0]))
             b.dependency(available[0], .{ .target = target })
@@ -36,6 +45,11 @@ pub fn build(b: *std.Build) !void {
         try dep_imports.append(b.allocator, .{ .name = available[0], .module = dep.module(available[0]) });
     }
     try import_list.appendSlice(b.allocator, dep_imports.items);
+
+    // `@import("build_options").version` is the workspace's version, from build.zig.zon, eg: the proxy's image tag.
+    const build_options = b.addOptions();
+    build_options.addOption([]const u8, "version", try readVersion(b));
+    try import_list.append(b.allocator, .{ .name = "build_options", .module = build_options.createModule() });
 
     // Define the public modules, one per project with a src/root.zig
     const LibModule = struct { project: Project, module: *std.Build.Module };
@@ -164,6 +178,7 @@ pub fn build(b: *std.Build) !void {
                 .module = b.createModule(.{
                     .root_source_file = b.path(file),
                     .target = target,
+                    .optimize = optimize,
                     .imports = imports,
                 }),
             });
@@ -188,6 +203,7 @@ pub fn build(b: *std.Build) !void {
                 .module = b.createModule(.{
                     .root_source_file = b.path(file),
                     .target = target,
+                    .optimize = optimize,
                     .imports = imports,
                 }),
             });
@@ -242,21 +258,15 @@ pub fn build(b: *std.Build) !void {
     test_step.dependOn(unit_test_step);
     test_step.dependOn(integration_test_step);
 
-    // Build the release version of every executable for all target triples specified below
+    // Build the release version of every executable for its target triples (see `release_targets`),
+    // eg: zig build release, or just one: zig build release:doup_proxy
     const release_step = b.step("release", "Build the release binary of all CLIs for all target triples");
-    for ([_]std.Target.Query{
-        .{ .cpu_arch = .aarch64, .os_tag = .linux, .abi = .gnu },
-        .{ .cpu_arch = .aarch64, .os_tag = .linux, .abi = .musl },
-        .{ .cpu_arch = .x86_64, .os_tag = .linux, .abi = .gnu },
-        .{ .cpu_arch = .x86_64, .os_tag = .linux, .abi = .musl },
-        .{ .cpu_arch = .x86_64, .os_tag = .macos },
-        .{ .cpu_arch = .aarch64, .os_tag = .macos },
-        .{ .cpu_arch = .x86_64, .os_tag = .windows },
-        .{ .cpu_arch = .aarch64, .os_tag = .windows },
-    }) |t| {
-        const triple = try t.zigTriple(b.allocator);
-        for (exes.items) |exe| {
-            release_step.dependOn(&b.addInstallArtifact(b.addExecutable(.{
+    for (exes.items) |exe| {
+        const exe_release_step = b.step(b.fmt("release:{s}", .{exe.name}), b.fmt("Build the release binary of {s}", .{exe.name}));
+        release_step.dependOn(exe_release_step);
+        for (releaseTargets(exe.name)) |t| {
+            const triple = try t.zigTriple(b.allocator);
+            exe_release_step.dependOn(&b.addInstallArtifact(b.addExecutable(.{
                 .name = exe.name,
                 .root_module = b.createModule(.{
                     .root_source_file = exe.artifact.root_module.root_source_file.?,
@@ -274,6 +284,74 @@ pub fn build(b: *std.Build) !void {
             }).step);
         }
     }
+}
+
+/// Every target triple an executable is released for, unless it's in `release_target_overrides`.
+const release_targets = [_]std.Target.Query{
+    .{ .cpu_arch = .aarch64, .os_tag = .linux, .abi = .gnu },
+    .{ .cpu_arch = .aarch64, .os_tag = .linux, .abi = .musl },
+    .{ .cpu_arch = .x86_64, .os_tag = .linux, .abi = .gnu },
+    .{ .cpu_arch = .x86_64, .os_tag = .linux, .abi = .musl },
+    .{ .cpu_arch = .x86_64, .os_tag = .macos },
+    .{ .cpu_arch = .aarch64, .os_tag = .macos },
+    .{ .cpu_arch = .x86_64, .os_tag = .windows },
+    .{ .cpu_arch = .aarch64, .os_tag = .windows },
+};
+
+/// Executables released for other targets than `release_targets`.
+const release_target_overrides = [_]struct { exe: []const u8, targets: []const std.Target.Query }{
+    // The proxy only ever runs in a (linux/amd64 or linux/arm64) container, as a static binary `FROM scratch`.
+    .{ .exe = "doup_proxy", .targets = &.{
+        .{ .cpu_arch = .x86_64, .os_tag = .linux, .abi = .musl },
+        .{ .cpu_arch = .aarch64, .os_tag = .linux, .abi = .musl },
+    } },
+};
+
+fn releaseTargets(exe_name: []const u8) []const std.Target.Query {
+    for (release_target_overrides) |override| {
+        if (std.mem.eql(u8, override.exe, exe_name)) return override.targets;
+    }
+    return &release_targets;
+}
+
+/// Dependencies that are just a file rather than a Zig package (no build.zig), each imported as a module of the same
+/// name whose `contents` is the file's, eg: `@import("mozilla_roots").contents`.
+const embedded_deps = [_]struct { name: []const u8, file: []const u8 }{
+    // Mozilla's CA certificates, as curated by certifi, see projects/doup_proxy/README.md.
+    .{ .name = "mozilla_roots", .file = "certifi/cacert.pem" },
+};
+
+fn embeddedFile(dep_name: []const u8) ?[]const u8 {
+    for (embedded_deps) |embedded| {
+        if (std.mem.eql(u8, embedded.name, dep_name)) return embedded.file;
+    }
+    return null;
+}
+
+/// A module whose `contents` is `file`.
+fn embedModule(b: *std.Build, file: std.Build.LazyPath) *std.Build.Module {
+    const files = b.addWriteFiles();
+    _ = files.addCopyFile(file, "contents");
+    const root = files.add("root.zig", "pub const contents = @embedFile(\"contents\");\n");
+    return b.createModule(.{ .root_source_file = root });
+}
+
+/// The `.version` of build.zig.zon.
+fn readVersion(b: *std.Build) ![]const u8 {
+    const source = try b.root.root_dir.handle.readFileAllocOptions(b.graph.io, "build.zig.zon", b.allocator, .limited(1024 * 1024), .of(u8), 0);
+    // SAFETY: filled in by `fromSlice`, & only read when it fails.
+    var diagnostics: std.zon.parse.Diagnostics = undefined;
+    const manifest = std.zon.parse.fromSlice(struct { version: []const u8 }, .{
+        .gpa = b.allocator,
+        .arena = b.allocator,
+        .source = source,
+        .diagnostics = &diagnostics,
+        .ignore_unknown_fields = true,
+    }) catch |err| {
+        if (err == error.ParseZon) diagnostics.log("build.zig.zon");
+        return err;
+    };
+    return manifest.version;
 }
 
 /// Scans `projects/` for project directories, sorted by name so the build graph is deterministic.
