@@ -119,9 +119,12 @@ pub fn build(b: *std.Build) !void {
         });
     }
 
-    // Zig only collects the tests of root.zig/main.zig themselves, not those of the files they import.
+    // Zig only collects the tests of files the root file actually uses, so a file that root.zig/main.zig merely
+    // re-exports (eg: `pub const x = @import("x.zig");`) would have its tests silently skipped.
     // So every other *.zig file under src/ (recursively) becomes its own unit test binary,
     // which is how tests in any such file get discovered without any registration.
+    // As a binary also collects the tests of the files its root uses, each binary is filtered to the tests of its own
+    // root file (see `ownTestsFilter`), so each test runs once.
     // NB: such a file can only import siblings & children, a `../` import would escape its module root.
     for (projects) |project| {
         const src_path = b.pathJoin(&.{ project.dir, "src" });
@@ -190,9 +193,16 @@ pub fn build(b: *std.Build) !void {
     var debug_match_len: usize = 0;
     var debug_tests: ?*std.Build.Step.Compile = null;
     for (suites.items) |suite| {
+        // An explicit -Dtest-filter replaces the binary's own filter (Zig ORs filters), so may run a test more than once.
+        const filters = if (test_filters.len > 0)
+            test_filters
+        else if (try ownTestsFilter(b, suite.root)) |own|
+            try b.allocator.dupe([]const u8, &.{own})
+        else
+            &.{};
         const tests = b.addTest(.{
             .root_module = suite.module,
-            .filters = test_filters,
+            .filters = filters,
             .test_runner = switch (test_reporter) {
                 .default => null,
                 .pretty => .{ .path = b.path("build/test_runner.zig"), .mode = .simple },
@@ -299,6 +309,29 @@ fn discoverProjects(b: *std.Build) ![]const Project {
         try projects.append(b.allocator, project);
     }
     return projects.items;
+}
+
+/// A `--test-filter` that keeps only the tests declared in `root_file` (& its containers) out of every test Zig collects
+/// for a binary rooted at it, which includes the tests of every file it uses.
+///
+/// A test's fully qualified name starts with its file's namespace, its path from the module's root dir with `.` for
+/// `/` & no `.zig`, eg: `bot.test.parses yaml`, `bot.Parser.test.x` or `sub.file.test.y`, so the root file's tests are
+/// the ones containing `<stem>.`. Filters match any part of a name, so when another file's namespace contains that too
+/// (eg: `robot.zig` beside `bot.zig`) there's no filter, rather than one that might run that file's tests here as well.
+fn ownTestsFilter(b: *std.Build, root_file: []const u8) !?[]const u8 {
+    const own = b.fmt("{s}.", .{std.fs.path.stem(root_file)});
+    var dir = try b.root.root_dir.handle.openDir(b.graph.io, std.fs.path.dirname(root_file) orelse ".", .{ .iterate = true });
+    defer dir.close(b.graph.io);
+    var walker = try dir.walk(b.allocator);
+    defer walker.deinit();
+    while (try walker.next(b.graph.io)) |entry| {
+        if (entry.kind != .file or !std.mem.endsWith(u8, entry.path, ".zig")) continue;
+        const namespace = try b.allocator.dupe(u8, entry.path[0 .. entry.path.len - ".zig".len]);
+        std.mem.replaceScalar(u8, namespace, std.fs.path.sep, '.');
+        const other = b.fmt("{s}.", .{namespace});
+        if (!std.mem.eql(u8, other, own) and std.mem.find(u8, other, own) != null) return null;
+    }
+    return own;
 }
 
 fn exists(b: *std.Build, sub_path: []const u8) !bool {

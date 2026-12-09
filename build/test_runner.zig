@@ -72,13 +72,23 @@ fn run(init: std.process.Init.Minimal) !void {
     );
 
     // Work out where every test lives, keeping files in the order they're first seen.
-    const test_fns = builtin.test_functions;
-    if (test_fns.len == 0) return;
-    const locations = try arena.alloc(Location, test_fns.len);
-    const file_indexes = try arena.alloc(usize, test_fns.len);
+    // Zig also compiles in the tests of every other file the root file uses, but those files are test binaries of
+    // their own (see build.zig), so only the root file's tests are run here, otherwise they'd run several times over.
+    // build.zig usually filters them out already, but not when given a -Dtest-filter.
+    const own_file = display orelse root;
+    var test_fns: std.ArrayList(std.builtin.TestFn) = .empty;
+    var located: std.ArrayList(Location) = .empty;
+    for (builtin.test_functions) |test_fn| {
+        const location = try locate(arena, test_fn.name, root, own_file);
+        if (own_file) |own| if (!std.mem.eql(u8, location.file, own)) continue;
+        try test_fns.append(arena, test_fn);
+        try located.append(arena, location);
+    }
+    if (test_fns.items.len == 0) return;
+    const locations = located.items;
+    const file_indexes = try arena.alloc(usize, test_fns.items.len);
     var files: std.ArrayList([]const u8) = .empty;
-    for (test_fns, locations, file_indexes) |test_fn, *location, *file_index| {
-        location.* = try locate(arena, test_fn.name, root, display orelse root);
+    for (locations, file_indexes) |location, *file_index| {
         file_index.* = for (files.items, 0..) |file, i| {
             if (std.mem.eql(u8, file, location.file)) break i;
         } else i: {
@@ -92,7 +102,7 @@ fn run(init: std.process.Init.Minimal) !void {
     const started: Io.Clock.Timestamp = .now(io, .awake);
     for (files.items, 0..) |file, file_index| {
         try printHeader(file);
-        for (test_fns, locations, file_indexes) |test_fn, location, i| {
+        for (test_fns.items, locations, file_indexes) |test_fn, location, i| {
             if (i != file_index) continue;
             counts.getPtr(try runTest(init, test_fn, location)).* += 1;
         }
