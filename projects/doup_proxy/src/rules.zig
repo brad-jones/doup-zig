@@ -51,6 +51,45 @@ pub const Ip = union(enum) {
             .v6 => |bits| .{ .v6 = if (len == 0) 0 else bits & (~@as(u128, 0) << @intCast(128 - @as(u32, len))) },
         };
     }
+
+    pub fn eql(a: Ip, b: Ip) bool {
+        return std.meta.eql(a, b);
+    }
+
+    /// The address of a socket, eg: what a host was resolved to.
+    pub fn fromAddress(address: net.IpAddress) Ip {
+        return switch (address) {
+            .ip4 => |ip4| .{ .v4 = std.mem.readInt(u32, &ip4.bytes, .big) },
+            .ip6 => |ip6| .{ .v6 = std.mem.readInt(u128, &ip6.bytes, .big) },
+        };
+    }
+
+    /// The socket address of `port` at `ip`, eg: to connect to.
+    pub fn toAddress(ip: Ip, port: u16) net.IpAddress {
+        return switch (ip) {
+            .v4 => |bits| blk: {
+                var bytes: [4]u8 = undefined;
+                std.mem.writeInt(u32, &bytes, bits, .big);
+                break :blk .{ .ip4 = .{ .bytes = bytes, .port = port } };
+            },
+            .v6 => |bits| blk: {
+                var bytes: [16]u8 = undefined;
+                std.mem.writeInt(u128, &bytes, bits, .big);
+                break :blk .{ .ip6 = .{ .bytes = bytes, .port = port } };
+            },
+        };
+    }
+
+    /// eg: `10.0.0.1` or `fd00::1` (RFC 5952, without brackets).
+    pub fn format(ip: Ip, writer: *std.Io.Writer) std.Io.Writer.Error!void {
+        switch (ip) {
+            .v4 => |bits| try writer.print("{d}.{d}.{d}.{d}", .{ bits >> 24, (bits >> 16) & 0xff, (bits >> 8) & 0xff, bits & 0xff }),
+            .v6 => |bits| {
+                const unresolved: net.Ip6Address.Unresolved = .{ .bytes = std.mem.toBytes(std.mem.nativeToBig(u128, bits)), .interface_name = null };
+                try unresolved.format(writer);
+            },
+        }
+    }
 };
 
 /// A range of IP addresses, its address already masked to its prefix length.
@@ -220,6 +259,31 @@ pub const Rule = struct {
     }
 };
 
+/// Which entry of a list failed to parse, & why, see `parseAll`.
+pub const ParseDiagnostic = struct {
+    entry: []const u8 = "",
+    reason: []const u8 = "",
+};
+
+/// Parses every entry of a list, the rules borrow the entries. On failure `diag`, when given, says which & why.
+pub fn parseAll(allocator: std.mem.Allocator, entries: []const []const u8, diag: ?*ParseDiagnostic) (ParseError || std.mem.Allocator.Error)![]Rule {
+    const rules = try allocator.alloc(Rule, entries.len);
+    errdefer allocator.free(rules);
+    for (entries, rules) |entry, *rule| {
+        var reason: []const u8 = "";
+        rule.* = Rule.parse(entry, &reason) catch |err| {
+            if (diag) |d| d.* = .{ .entry = entry, .reason = reason };
+            return err;
+        };
+    }
+    return rules;
+}
+
+/// `normalizeHost`, lower cased, eg: `[::1]` to `::1` or `Example.COM.` to `example.com`.
+pub fn normalizeHostAlloc(allocator: std.mem.Allocator, host: []const u8) std.mem.Allocator.Error![]u8 {
+    return std.ascii.allocLowerString(allocator, normalizeHost(host));
+}
+
 fn allDigits(text: []const u8) bool {
     for (text) |b| if (!std.ascii.isDigit(b)) return false;
     return true;
@@ -366,6 +430,26 @@ test "errors give a reason" {
     var reason: []const u8 = "";
     try testing.expectError(error.InvalidRule, Rule.parse("10.0.0.0/33", &reason));
     try testing.expectEqualStrings("is not a CIDR range, the prefix length is invalid", reason);
+}
+
+test "ips are formatted as written canonically" {
+    var buf: [64]u8 = undefined;
+    for ([_][]const u8{ "10.0.0.1", "::1", "fd00::1", "2606:4700::1111", "::ffff:10.0.0.1" }) |text| {
+        try testing.expectEqualStrings(text, try std.fmt.bufPrint(&buf, "{f}", .{Ip.parse(text).?}));
+    }
+    const address = Ip.parse("fd00::1").?.toAddress(443);
+    try testing.expect(Ip.fromAddress(address).eql(Ip.parse("fd00::1").?));
+    try testing.expectEqual(@as(u16, 443), address.getPort());
+}
+
+test "lists say which entry is invalid" {
+    var diag: ParseDiagnostic = .{};
+    try testing.expectError(error.InvalidRule, parseAll(testing.allocator, &.{ "a.com", "a b" }, &diag));
+    try testing.expectEqualStrings("a b", diag.entry);
+    try testing.expectEqualStrings("is not a host, IP address or CIDR range", diag.reason);
+    const rules = try parseAll(testing.allocator, &.{ "a.com", "10.0.0.0/8" }, null);
+    defer testing.allocator.free(rules);
+    try testing.expectEqual(@as(usize, 2), rules.len);
 }
 
 test "non public ips are recognised" {

@@ -26,6 +26,22 @@
             .url = "git+https://github.com/deatil/zig-rsa#3abdf35c62030f9eece685d16ece98ab9a4aa277",
             .hash = "zig_rsa-0.1.16-JhR-HBKFBADtZ3HuH_V-Tr0vs2TydgRjYvVrYwVQzFLp",
         },
+        .tls = .{
+            .url = "git+https://github.com/ianic/tls.zig#bd22bcb73f423389441a1de80bf031ef1b623cce",
+            .hash = "tls-0.1.0-ER2e0l6qBgDEYo6RBkVZw5UrxOqtI6-OqLwyFJvEr3RK",
+        },
+        .zeit = .{
+            .url = "git+https://github.com/rockorager/zeit?ref=v0.10.0#06bb7b462b4218770fb5438ebe6b0c0c5ef18888",
+            .hash = "zeit-0.10.0-5I6bkxS-AgAaI3lI3RsXsWnPw7sMCqJKoFnSB8_QRAoo",
+        },
+        .@"known-folders" = .{
+            .url = "git+https://github.com/ziglibs/known-folders#c7a8a1974ccf8b5b022ee7f4b13fd734cdd89ae1",
+            .hash = "known_folders-0.0.0-Fy-PJiLLAABzqCdF6GWFmE36oCwioOh6Uxj4FF1Neanr",
+        },
+        .mozilla_roots = .{
+            .url = "git+https://github.com/certifi/python-certifi?ref=2026.11.20#bf6a4859116b0cba96673893e394298bbe529b1f",
+            .hash = "N-V-__8AAC-hAwDfrauo7Uba1IQC5ibBaYcZ3thq-EszlRu9",
+        },
     },
     .fingerprint = 0xd4c6cfda4b6fe20f,
     .minimum_zig_version = "0.17.1",

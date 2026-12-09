@@ -1,6 +1,8 @@
-//! What the proxy is told: the types shared by doup's host process & its proxy.
+//! What the proxy is told & what it tells: the types shared by doup's host process, the in process proxy & the sidecar.
 //!
-//! Only the subset that `doup_config` needs has been ported so far, the rest arrives with the proxy itself.
+//! The sidecar reads one `ProxyConfig` as a line of JSON from stdin, then writes `ProxyEvent`s as lines of JSON to
+//! stdout: `ready` once it's listening, then a `log` for every request. It stops once stdin is closed, so it never
+//! outlives the host.
 
 const std = @import("std");
 const json = std.json;
@@ -218,6 +220,130 @@ pub const CacheOptions = struct {
     max_entry_size: u64 = 100 * 1024 * 1024,
 };
 
+/// The port the proxy listens on, see `ProxyConfig.port`.
+pub const proxy_port: u16 = 3128;
+
+/// One plugin's view of the network.
+pub const SessionSpec = struct {
+    /// Identifies the session in logs.
+    id: []const u8,
+
+    /// Empty allows every public destination, see `rules`.
+    allow: []const []const u8 = &.{},
+
+    /// Always wins over `allow`.
+    deny: []const []const u8 = &.{},
+
+    /// The bot config's allow list: when not empty, a destination must match it as well as `allow`. A ceiling that
+    /// `allow` can't widen.
+    bot_allow: []const []const u8 = &.{},
+
+    /// Whether the session's requests may be answered from & stored in the response cache.
+    cache: bool = false,
+
+    secrets: []const SessionSecret = &.{},
+};
+
+/// How many responses a cache holds & their total size.
+pub const CacheStats = struct {
+    entries: u64 = 0,
+    /// In bytes.
+    size: u64 = 0,
+};
+
+/// Where GitHub Actions hands out OIDC ID tokens, see <https://docs.github.com/en/actions/reference/security/oidc>.
+///
+/// Formatting it (eg: `{f}`) never shows the token.
+pub const GithubIdToken = struct {
+    /// `ACTIONS_ID_TOKEN_REQUEST_URL`.
+    request_url: []const u8,
+
+    /// `ACTIONS_ID_TOKEN_REQUEST_TOKEN`.
+    request_token: []const u8,
+
+    /// Read from `ACTIONS_ID_TOKEN_REQUEST_URL` & `ACTIONS_ID_TOKEN_REQUEST_TOKEN`, `null` unless both are set, ie:
+    /// when not in GitHub Actions or without the `id-token: write` permission. Borrows from `env`.
+    pub fn fromEnv(env: *const std.process.Environ.Map) ?GithubIdToken {
+        const url = env.get("ACTIONS_ID_TOKEN_REQUEST_URL") orelse return null;
+        const token = env.get("ACTIONS_ID_TOKEN_REQUEST_TOKEN") orelse return null;
+        if (url.len == 0 or token.len == 0) return null;
+        return .{ .request_url = url, .request_token = token };
+    }
+
+    pub fn format(self: GithubIdToken, writer: *std.Io.Writer) std.Io.Writer.Error!void {
+        try writer.print("GithubIdToken{{ .request_url = {s}, .. }}", .{self.request_url});
+    }
+};
+
+/// What the sidecar proxy reads from stdin, as one line of JSON.
+pub const ProxyConfig = struct {
+    /// The only address the proxy listens on, its address on the plugin's network. So it can't be used from any other
+    /// network it's on. An IPv4 or IPv6 address, eg: `172.18.0.2`.
+    listen_address: []const u8,
+
+    port: u16 = proxy_port,
+
+    session: SessionSpec,
+
+    /// `null` turns the response cache off, otherwise it's kept in `cache_dir` (see `root.zig`).
+    cache: ?CacheOptions = null,
+
+    /// For OIDC secrets, `null` when there's nowhere to get an ID token from.
+    id_token: ?GithubIdToken = null,
+};
+
+/// What the sidecar proxy writes to stdout, one line of JSON each, eg: `{"ready":{"version":"1","ca_cert_pem":"..."}}`.
+pub const ProxyEvent = union(enum) {
+    /// The proxy is listening.
+    ready: struct {
+        version: []const u8,
+        /// The proxy's throwaway CA, which plugins must trust. Its private key never leaves the proxy.
+        ca_cert_pem: []const u8,
+    },
+
+    /// A request a plugin made.
+    log: LogEntry,
+
+    /// The proxy could not start.
+    @"error": struct { message: []const u8 },
+};
+
+/// Whether a request was sent on.
+pub const Decision = enum { allowed, denied, @"error" };
+
+/// How the response cache took part in a request.
+pub const CacheStatus = enum {
+    /// Answered from the cache.
+    hit,
+    /// Answered from the cache, after the upstream confirmed it is still valid.
+    revalidated,
+    /// Could have been answered from the cache, but wasn't in it.
+    miss,
+    /// The cache wasn't used.
+    bypass,
+};
+
+/// One request a plugin made.
+pub const LogEntry = struct {
+    session_id: []const u8,
+    request_id: []const u8,
+    /// RFC 3339.
+    time: []const u8,
+    method: []const u8,
+    /// The URL that was requested, it never contains a secret.
+    url: []const u8,
+    /// The status the plugin received, `null` if it received none.
+    status: ?u16 = null,
+    decision: Decision = .allowed,
+    /// Why the request was denied or failed.
+    reason: ?[]const u8 = null,
+    cache: CacheStatus = .bypass,
+    /// Until the response's headers were received.
+    duration_ms: f64 = 0,
+    /// The names of the secrets that were injected into the request.
+    secrets_used: []const []const u8 = &.{},
+};
+
 const testing = std.testing;
 
 fn roundTrip(comptime T: type, text: []const u8) !void {
@@ -246,4 +372,46 @@ test "secret values are never formatted" {
     var buf: [64]u8 = undefined;
     const text = try std.fmt.bufPrint(&buf, "{f}", .{SecretSource{ .value = "hunter2" }});
     try testing.expectEqualStrings("value(<redacted>)", text);
+}
+
+test "unknown oidc fields are rejected" {
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    const text = "{\"provider\":\"azure\",\"tenant_id\":\"t\",\"client_id\":\"c\",\"x\":1}";
+    try testing.expectError(error.UnknownField, json.parseFromSliceLeaky(OidcCredential, arena.allocator(), text, .{}));
+}
+
+test "events round trip" {
+    try roundTrip(ProxyEvent, "{\"ready\":{\"version\":\"1\",\"ca_cert_pem\":\"pem\"}}");
+    try roundTrip(ProxyEvent, "{\"error\":{\"message\":\"nope\"}}");
+    try roundTrip(ProxyEvent, "{\"log\":{\"session_id\":\"s\",\"request_id\":\"r\",\"time\":\"t\",\"method\":\"GET\",\"url\":\"u\"," ++
+        "\"status\":null,\"decision\":\"denied\",\"reason\":\"why\",\"cache\":\"bypass\",\"duration_ms\":0,\"secrets_used\":[\"a\"]}}");
+}
+
+test "the proxy config has defaults" {
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    const config = try json.parseFromSliceLeaky(ProxyConfig, arena.allocator(),
+        \\{"listen_address":"10.0.0.2","session":{"id":"s","secrets":[{"name":"t","placeholder":"doup_x","hosts":["a.com"],"value":"v"}]}}
+    , .{});
+    try testing.expectEqual(proxy_port, config.port);
+    try testing.expectEqual(@as(?CacheOptions, null), config.cache);
+    try testing.expect(!config.session.cache);
+    try testing.expectEqual(@as(usize, 0), config.session.allow.len);
+    try testing.expectEqualStrings("v", config.session.secrets[0].source.value);
+}
+
+test "github id tokens come from the env & are never formatted" {
+    var env: std.process.Environ.Map = .init(testing.allocator);
+    defer env.deinit();
+    try testing.expectEqual(@as(?GithubIdToken, null), GithubIdToken.fromEnv(&env));
+    try env.put("ACTIONS_ID_TOKEN_REQUEST_URL", "https://gh.example/token");
+    try env.put("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "");
+    try testing.expectEqual(@as(?GithubIdToken, null), GithubIdToken.fromEnv(&env));
+    try env.put("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "hunter2");
+    const token = GithubIdToken.fromEnv(&env).?;
+    var buf: [128]u8 = undefined;
+    const text = try std.fmt.bufPrint(&buf, "{f}", .{token});
+    try testing.expect(std.mem.indexOf(u8, text, "hunter2") == null);
+    try testing.expect(std.mem.indexOf(u8, text, "https://gh.example/token") != null);
 }

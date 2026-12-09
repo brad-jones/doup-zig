@@ -94,10 +94,49 @@ tasks:
       - time zig build release --summary all
       - tree -h ./zig-out
 
+  build:proxy:
+    desc: Builds doup_proxy, the sidecar run beside every plugin container, for linux musl (x86_64 & aarch64).
+    summary: |
+      Puts a static binary in zig-out/<triple>/doup_proxy for each, which `task build:proxy:image` packages.
+      See projects/doup_proxy/README.md.
+    sources:
+      - build.zig
+      - build.zig.zon
+      - projects/doup_proxy/src/**/*.zig
+    generates:
+      - zig-out/x86_64-linux-musl/doup_proxy
+      - zig-out/aarch64-linux-musl/doup_proxy
+    cmds:
+      - zig build release:doup_proxy --summary failures
+
+  build:proxy:image:
+    desc: Builds the doup_proxy image locally, tagged as the image this version of doup runs.
+    summary: |
+      Packages the binaries of `task build:proxy` (Zig cross-compiles them, so there's no build inside docker) for
+      the host's architecture. doup only pulls the proxy's image when it's missing, so with this image present locally
+      a freshly built doup runs it rather than a published one.
+    deps:
+      - build:proxy
+    vars:
+      VERSION:
+        sh: grep -m1 '\.version' build.zig.zon | cut -d '"' -f2
+    # The image is the output, so rather than `generates` rebuild whenever it's missing from the local docker.
+    sources:
+      - projects/doup_proxy/Dockerfile
+      - projects/doup_proxy/Dockerfile.dockerignore
+      - zig-out/*-linux-musl/doup_proxy
+    status:
+      - docker image inspect ghcr.io/brad-jones/doup/proxy:{{.VERSION}}
+    cmds:
+      - docker build -f projects/doup_proxy/Dockerfile --target release -t ghcr.io/brad-jones/doup/proxy:{{.VERSION}} zig-out
+
   test:
     desc: Run all tests.
+    summary: |
+      Includes the doup_proxy image's smoke test, so needs docker.
     cmds:
       - time zig build test -Dtest-reporter=pretty --summary failures
+      - task: test:proxy:image
 
   test:unit:
     desc: Run the unit test suite.
@@ -112,3 +151,36 @@ tasks:
       These typically will be slower and may reach out to real services like databases or APIs.
     cmds:
       - time zig build test:integration -Dtest-reporter=pretty --summary failures
+
+  test:proxy:image:
+    desc: Smoke tests the doup_proxy image, built from source first.
+    summary: |
+      Runs projects/doup_proxy/tests/image_test.zig, which is skipped unless DOUP_TEST_PROXY_IMAGE names an image.
+      Needs docker.
+    deps:
+      - build:proxy:image
+    vars:
+      VERSION:
+        sh: grep -m1 '\.version' build.zig.zon | cut -d '"' -f2
+    env:
+      DOUP_TEST_PROXY_IMAGE: ghcr.io/brad-jones/doup/proxy:{{.VERSION}}
+    cmds:
+      - zig build test:integration -Dtest-filter=image_test. -Dtest-reporter=pretty --summary failures
+
+  bench:
+    desc: Runs every benchmark.
+    summary: |
+      Some measure against real services over the network, so expect a fair bit of variance between runs.
+    cmds:
+      - task: bench:proxy
+
+  bench:proxy:
+    desc: Benchmarks the in process proxy (as WASM plugins use it), with & without the response cache.
+    summary: |
+      Fetches the crates.io index file of every crate in projects/doup_proxy/tests/support/bench_crates.txt, so needs
+      the network. DOUP_BENCH_CONCURRENCY (default 8) sets how many requests are in flight at once.
+      See the Benchmarks section of projects/doup_proxy/README.md.
+    env:
+      DOUP_BENCH: "1"
+    cmds:
+      - zig build test:integration -Doptimize=ReleaseFast -Dtest-filter=bench_test. -Dtest-reporter=pretty --summary failures
