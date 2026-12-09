@@ -130,6 +130,23 @@ tasks:
     cmds:
       - docker build -f projects/doup_proxy/Dockerfile --target release -t ghcr.io/brad-jones/doup/proxy:{{.VERSION}} zig-out
 
+  build:wit:
+    desc: Builds the doup plugin WIT package into a wasm file.
+    summary: |
+      see: <https://github.com/bytecodealliance/wasm-pkg-tools>
+      also: <https://component-model.bytecodealliance.org/composing-and-distributing/distributing.html>
+    dir: "{{.TASKFILE_DIR}}/projects/doup_wit"
+    env:
+      WKG_CONFIG_FILE: "{{.TASKFILE_DIR}}/wasm-pkg.toml"
+    sources:
+      - ./plugin.wit
+      - ./wkg.lock
+      - ./wkg.toml
+    generates:
+      - "{{.TASKFILE_DIR}}/zig-out/doup-plugin.wasm"
+    cmds:
+      - wkg build --wit-dir . -o {{.TASKFILE_DIR}}/zig-out/doup-plugin.wasm
+
   test:
     desc: Run all tests.
     summary: |
