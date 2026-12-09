@@ -24,9 +24,6 @@ pub const DoupBotConfigFile = struct {
     /// already been copied into those repos' `auth`.
     auth: ?DoupBotAuth = null,
 
-    /// The git implementation used to clone every repo.
-    git_backend: GitBackendKind = .git_cli,
-
     /// Limits how much work doup does at once.
     concurrency: Concurrency = .{},
 
@@ -64,7 +61,7 @@ pub const DoupBotConfigFile = struct {
     pub const fromEnv = File.fromEnv;
 
     /// Like `load`, but a config with no repos is fine when no config file is found, rather than a schema error. So
-    /// the file is optional, while `DOUP_BOT_*` env vars (eg: the git backend) still apply. For running doup against
+    /// the file is optional, while `DOUP_BOT_*` env vars (eg: `concurrency`) still apply. For running doup against
     /// a local repo, which needs no repos.
     pub fn loadOrDefault(ctx: file.Context, options: file.LoadOptions) Error!Loaded {
         var scratch: std.heap.ArenaAllocator = .init(ctx.gpa);
@@ -124,10 +121,6 @@ pub const DoupBotConfigFile = struct {
             try jws.objectField("auth");
             try jws.write(auth);
         }
-        if (self.git_backend != .git_cli) {
-            try jws.objectField("git_backend");
-            try jws.write(self.git_backend);
-        }
         if (!std.meta.eql(self.concurrency, Concurrency{})) {
             try jws.objectField("concurrency");
             try jws.write(self.concurrency);
@@ -152,15 +145,6 @@ pub const DoupBotConfigFile = struct {
         try jws.write(self.repos);
         try jws.endObject();
     }
-};
-
-/// Which git implementation to use.
-pub const GitBackendKind = enum {
-    /// Shells out to the `git` executable.
-    git_cli,
-
-    /// Uses the `grit` implementation.
-    grit,
 };
 
 /// Which env vars the doup config of each repo may reference with `${env:...}`. Written as `allow_any` or a list of
@@ -574,20 +558,6 @@ test "parses the documented yaml" {
     try expectYamlRoundTrip(e, config.value);
 }
 
-test "git_backend defaults to git_cli and round trips" {
-    const e = try test_util.Env.init(&.{});
-    defer e.deinit();
-    const config = try Bot.fromJson(e.ctx(), try configJson(e.arena(), "{\"origin\":\"https://github.com/a/b.git\"}"));
-    defer config.deinit();
-    try testing.expectEqual(GitBackendKind.git_cli, config.value.git_backend);
-    try testing.expect(std.mem.indexOf(u8, try Bot.toJson(e.arena(), config.value), "git_backend") == null);
-
-    const grit = try Bot.fromJson(e.ctx(), "{\"git_backend\":\"grit\",\"repos\":[{\"origin\":\"https://github.com/a/b.git\"}]}");
-    defer grit.deinit();
-    try testing.expectEqual(GitBackendKind.grit, grit.value.git_backend);
-    try expectJsonRoundTrip(e, grit.value);
-}
-
 test "concurrency defaults and round trips" {
     const e = try test_util.Env.init(&.{});
     defer e.deinit();
@@ -627,12 +597,6 @@ test "schema rejects invalid concurrency" {
         };
     }
     try testing.expect(!try schemaValid(a, "{\"concurrency\":{\"threads\":2},\"repos\":[{\"origin\":\"https://github.com/a/b.git\"}]}"));
-}
-
-test "schema rejects an unknown git_backend" {
-    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
-    defer arena.deinit();
-    try testing.expect(!try schemaValid(arena.allocator(), "{\"git_backend\":\"libgit2\",\"repos\":[{\"origin\":\"https://github.com/a/b.git\"}]}"));
 }
 
 test "schema requires at least one repo" {
@@ -954,11 +918,11 @@ test "env overrides file values" {
 test "env sets a top level key with underscores" {
     const dir = try test_util.TmpDir.init();
     defer dir.deinit();
-    const e = try test_util.Env.init(&.{.{ "DOUP_BOT_GIT_BACKEND", "grit" }});
+    const e = try test_util.Env.init(&.{.{ "DOUP_BOT_REPO_ENV", "allow_any" }});
     defer e.deinit();
     const loaded = try loadWith(dir, e);
     defer loaded.deinit();
-    try testing.expectEqual(GitBackendKind.grit, loaded.merged.value.git_backend);
+    try testing.expect(loaded.merged.value.repo_env == .allow_any);
 }
 
 test "env can add array items" {
@@ -1051,13 +1015,13 @@ test "loadOrDefault needs no file or repos" {
     const dir = try test_util.TmpDir.init();
     defer dir.deinit();
     {
-        const e = try test_util.Env.init(&.{.{ "DOUP_BOT_GIT_BACKEND", "grit" }});
+        const e = try test_util.Env.init(&.{.{ "DOUP_BOT_CONCURRENCY__REPOS", "2" }});
         defer e.deinit();
         const loaded = try Bot.loadOrDefault(e.ctx(), .{ .start_dir = dir.path });
         defer loaded.deinit();
         try testing.expectEqual(null, loaded.file);
         try testing.expectEqual(0, loaded.merged.value.repos.len);
-        try testing.expectEqual(GitBackendKind.grit, loaded.merged.value.git_backend);
+        try testing.expectEqual(2, loaded.merged.value.concurrency.repos);
     }
     // The env is still validated.
     {

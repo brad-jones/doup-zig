@@ -9,8 +9,8 @@ crate, see [differences from the Rust crate](#differences-from-the-rust-crate).
 | `DoupBotConfigFile`  | `src/bot.zig`  | `doupbot.json`, `doupbot.yaml`, `doupbot.yml` | `DOUP_BOT`  | [`bot.schema.json`](./src/schemas/bot.schema.json)   |
 | `DoupRepoConfigFile` | `src/repo.zig` | `doup.json`, `doup.yaml`, `doup.yml`          | `DOUP_REPO` | [`repo.schema.json`](./src/schemas/repo.schema.json) |
 
-- The **bot config** sets up the bot itself: which repos to update, how to authenticate to each, which Git backend to
-  use and how much work to do at once.
+- The **bot config** sets up the bot itself: which repos to update, how to authenticate to each and how much work to do
+  at once.
 - The **repo config** sits at the root of each repo being updated: which platform plugin to open pull requests with, and
   which ecosystem plugins to update dependencies with.
 - The **lock file** (`doup.lock`, `src/lock.zig`) sits next to the repo config & pins every package plugin to an exact
@@ -81,7 +81,7 @@ With no file, `merged` is built from the env alone. Either way it is validated a
 
 `DoupBotConfigFile.loadOrDefault` is the same, except that a missing file with no `DOUP_BOT_REPOS__*` env vars gives a
 config with no repos rather than a schema error. Local mode (`doup update --local`) uses it, as it needs no repos but
-still honours the rest of the bot config, eg: `DOUP_BOT_GIT_BACKEND`.
+still honours the rest of the bot config, eg: `DOUP_BOT_CONCURRENCY__REPOS`.
 
 ### Memory
 
@@ -139,7 +139,6 @@ Every way of building a config goes through the same steps:
 
 ```yaml
 $schema: https://raw.githubusercontent.com/brad-jones/doup-zig/refs/heads/master/projects/doup_config/src/schemas/bot.schema.json
-git_backend: git_cli # or grit; optional, defaults to git_cli
 concurrency: # optional, as is every limit in it
   repos: 4 # repos updated at once
   plugin_calls: 8 # plugin calls (version lookups, release notes, pull request changes) in flight at once, per repo
@@ -360,7 +359,6 @@ config, upper-cased, with `__` between its segments and array indexes as numbers
 `src/env.zig`):
 
 ```sh
-DOUP_BOT_GIT_BACKEND=grit                                    # git_backend
 DOUP_BOT_AUTH__HTTPS__PASS=ghp_...                           # auth.https.pass, shared by every https repo
 DOUP_BOT_REPOS__0__ORIGIN=https://github.com/owner/repo.git  # repos[0].origin
 DOUP_BOT_REPOS__0__AUTH__PASS=ghp_...                        # repos[0].auth.pass
@@ -425,8 +423,8 @@ with:
   repo config in local mode, may reference any var (`EnvPolicy.allow_any`, the default).
 - Because the literal view must still match the schema, references only work where the schema allows them: any free form
   string (every `with` value, `user`, `pass`, `key_path`, the path of an `origin`) & an SSH `key`. A plugin's `use` &
-  `registry` (pinned by `doup lock`), `git_backend`, `concurrency` & the scheme of an `origin` (which picks the kind of
-  auth) must be written literally; use their `DOUP_*` env vars to set them from the env instead.
+  `registry` (pinned by `doup lock`), `concurrency` & the scheme of an `origin` (which picks the kind of auth) must be
+  written literally; use their `DOUP_*` env vars to set them from the env instead.
 
 ## Errors
 
@@ -501,6 +499,8 @@ for Zig 0.17.1, until [npmonster/yayl#21](https://github.com/npmonster/yayl/pull
 
 ## Differences from the Rust crate
 
+- **There is no `git_backend`**: [doup_git](../doup_git/README.md) only uses the git CLI (no `grit`), so the setting (&
+  `DOUP_BOT_GIT_BACKEND`) is gone. A bot config that still sets it fails its schema, like any unknown key.
 - **Version requirements have npm semantics**, not cargo's: `doup:cargo@0.1.0` means exactly `0.1.0`, write `@^0.1.0`
   for any compatible version. `PackageSpec.requirement` is the range as written.
 - **The env is passed in** (`Context.env`), as Zig has no global environment, rather than read from the process. So

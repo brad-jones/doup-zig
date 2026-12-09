@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/brad-jones/doup-zig/refs/heads/master/projects/doup_config/src/schemas/bot.schema.json",
   "title": "DoupBotConfigFile",
-  "description": "Configuration to bootstrap the doup dependency updater bot. (doupbot.{json,yaml}) String values may reference env vars as `${env:NAME}` or `${env:NAME:-default}`, resolved when doup loads the config; `$${env:` gives a literal `${env:`. Not supported by `git_backend`, `concurrency` or the scheme of an `origin`, use `DOUP_BOT_*` env vars to override those.",
+  "description": "Configuration to bootstrap the doup dependency updater bot. (doupbot.{json,yaml}) String values may reference env vars as `${env:NAME}` or `${env:NAME:-default}`, resolved when doup loads the config; `$${env:` gives a literal `${env:`. Not supported by `concurrency` or the scheme of an `origin`, use `DOUP_BOT_*` env vars to override those.",
   "type": "object",
   "required": ["repos"],
   "additionalProperties": false,
@@ -232,11 +232,6 @@
           "$ref": "#/$defs/authSsh"
         }
       }
-    },
-    "git_backend": {
-      "description": "The git implementation used to clone every repo. Applies to all repos.",
-      "enum": ["git_cli", "grit"],
-      "default": "git_cli"
     },
     "concurrency": {
       "description": "Limits how much work doup does at once. Every limit is optional and has a sensible default.",
