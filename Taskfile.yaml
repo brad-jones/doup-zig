@@ -151,6 +151,8 @@ tasks:
     desc: Run all tests.
     summary: |
       Includes the doup_proxy image's smoke test, so needs docker.
+    deps:
+      - build:plugin-host:fixtures
     cmds:
       - time zig build test -Dtest-reporter=pretty --summary failures
       - task: test:proxy:image
@@ -166,23 +168,42 @@ tasks:
     desc: Run the integration test suite.
     summary: |
       These typically will be slower and may reach out to real services like databases or APIs.
+    deps:
+      - build:plugin-host:fixtures
     cmds:
       - time zig build test:integration -Dtest-reporter=pretty --summary failures
 
   test:proxy:image:
     desc: Smoke tests the doup_proxy image, built from source first.
     summary: |
-      Runs projects/doup_proxy/tests/image_test.zig, which is skipped unless DOUP_TEST_PROXY_IMAGE names an image.
+      Runs projects/doup_proxy/tests/image_test.zig, which is skipped unless DOUP_TEST_PROXY_IMAGE names an image, &
+      projects/doup_plugin_host/tests/container_runner_test.zig, whose sidecar test is too.
       Needs docker.
     deps:
       - build:proxy:image
+      - build:plugin-host:fixtures
     vars:
       VERSION:
         sh: grep -m1 '\.version' build.zig.zon | cut -d '"' -f2
     env:
       DOUP_TEST_PROXY_IMAGE: ghcr.io/brad-jones/doup/proxy:{{.VERSION}}
     cmds:
-      - zig build test:integration -Dtest-filter=image_test. -Dtest-reporter=pretty --summary failures
+      - zig build test:integration -Dtest-filter=image_test. -Dtest-filter=container_runner_test. -Dtest-reporter=pretty --summary failures
+
+  build:plugin-host:fixtures:
+    desc: Builds the plugin host's WASM test fixtures (projects/doup_plugin_host/tests/fixtures/*.wat) into components.
+    summary: |
+      Uses wasm-tools, from pixi.toml. The built .wasm files are gitignored & embedded by the plugin host's integration
+      tests, so every task that compiles those (any `zig build test:integration`) depends on this. Only re-runs when a
+      .wat, the WIT or the script changes.
+    sources:
+      - projects/doup_plugin_host/tests/fixtures/*.wat
+      - projects/doup_plugin_host/scripts/build-fixtures.ts
+      - projects/doup_wit/plugin.wit
+    generates:
+      - projects/doup_plugin_host/tests/fixtures/*.wasm
+    cmds:
+      - bun projects/doup_plugin_host/scripts/build-fixtures.ts
 
   bench:
     desc: Runs every benchmark.
@@ -197,6 +218,9 @@ tasks:
       Fetches the crates.io index file of every crate in projects/doup_proxy/tests/support/bench_crates.txt, so needs
       the network. DOUP_BENCH_CONCURRENCY (default 8) sets how many requests are in flight at once.
       See the Benchmarks section of projects/doup_proxy/README.md.
+    deps:
+      # Every integration test binary is compiled, whatever the filter.
+      - build:plugin-host:fixtures
     env:
       DOUP_BENCH: "1"
     cmds:

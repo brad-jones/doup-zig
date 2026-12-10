@@ -13,6 +13,9 @@ node_modules/
 zig-out/
 zig-pkg/
 
+# Built from their .wat by `task build:plugin-host:fixtures`
+projects/doup_plugin_host/tests/fixtures/*.wasm
+
 # APM dependencies
 # NB: Despite the guidance from the APM documentation, we are going to ignore
 # the generated output from APM, instead we have setup hooks to automatically

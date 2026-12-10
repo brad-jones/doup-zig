@@ -33,8 +33,9 @@ flowchart LR
     sidecar -- "via the bridge network" --> upstream
 ```
 
-- **In process**: the plugin host hands every `wasi:http` request of a WASM plugin to `Session.send`. The host already
-  holds the request in plain text, so there's no MITM, no CA & no docker.
+- **In process**: the plugin host hands every `wasi:http` request of a WASM plugin to `Session.send` (see
+  [doup_plugin_host](../doup_plugin_host/README.md)'s `http.send`, which zwasm can't call yet). The host already holds
+  the request in plain text, so there's no MITM, no CA & no docker.
 - **As a sidecar** (the `doup_proxy` executable, `src/main.zig`): every container a plugin runs with `host-api.run` gets
   a proxy of its own, on a new internal docker network that only the two of them are on. The proxy is the container's
   only route anywhere. It intercepts HTTPS with a throwaway CA, so the requests within are treated exactly like the in
@@ -270,8 +271,8 @@ proxy (see [Dependencies](#dependencies)). The seams for adding it later:
 
 ## The sidecar
 
-How the host runs the proxy for each container (`doup_plugin_host::network` & `host::container_runner` in the Rust doup,
-not yet ported):
+How the host runs the proxy for each container ([doup_plugin_host](../doup_plugin_host/README.md#containers)'s
+`sidecar.zig` & `container_runner.zig`):
 
 1. Docker Engine 28 or newer is required, for isolated bridge gateways, which keep the host off the plugin's network.
 2. Creates an internal network `doup-<random>` with isolated gateways, labelled `dev.doup.managed=true`.
@@ -287,8 +288,8 @@ not yet ported):
    `NODE_EXTRA_CA_CERTS`, `CURL_CA_BUNDLE`, `GIT_SSL_CAINFO` & `REQUESTS_CA_BUNDLE` pointing at the CA. These win over
    the plugin's own env. Tools with settings of their own are up to the plugin, eg: `CARGO_HTTP_CAINFO`.
 7. Afterwards, whatever happened, removes the container, closes the proxy's stdin (it exits on EOF), removes the proxy &
-   the network. A run that's cancelled part way removes them in the background. A doup that's killed can leave them
-   behind, find them with `docker network ls --filter label=dev.doup.managed=true`.
+   the network. A run that's cancelled part way still removes them (cancel protected). A doup that's killed can leave
+   them behind, find them with `docker network ls --filter label=dev.doup.managed=true`.
 
 A plugin with `network: false` gets no proxy & its containers `--network none`.
 
@@ -319,7 +320,8 @@ container.
 
 ## Wiring it into the rest of doup
 
-Nothing uses this module yet, other than `doup_config` for `rules` & `spec`. Notes for whoever ports the plugin host:
+[doup_plugin_host](../doup_plugin_host/README.md) uses it (`network.zig`, `http.zig` & `sidecar.zig`), as does
+`doup_config` for `rules` & `spec`. How the plugin host wires it up:
 
 - A plugin's `SessionSpec` comes from `doup_config.resolvePlugin`: `ResolvedPlugin.secrets` are its `secrets`, &
   `NetworkAccess.proxied`'s `allow`, `deny`, `bot_allow` & `cache` its own. Its `id` identifies it in logs, eg: the
@@ -331,7 +333,7 @@ Nothing uses this module yet, other than `doup_config` for `rules` & `spec`. Not
 - Log with `session.trace(plugin, entry)` from a `LogSink` (in process), & for every `log` event a sidecar writes.
 - `wasi:http` requests map onto `Session.send`: `Target.fromUrl` & the path & query, the headers as sent, the body as a
   `*std.Io.Reader`. A `failed` outcome maps to a `wasi:http` error code rather than a `502`.
-- The sidecar's lifecycle is [above](#the-sidecar), the Rust `doup_plugin_host::network` is the reference.
+- The sidecar's lifecycle is [above](#the-sidecar), implemented by doup_plugin_host's `sidecar.zig`.
 
 ## Layout
 

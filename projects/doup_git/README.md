@@ -361,7 +361,7 @@ Everything else (Ed25519, ECDSA, SHA-2, base64, unix sockets, processes) is in Z
   is a struct with `init` (which validates) & `default`.
 - **Commit text is kept as stored**, not converted lossily to UTF-8.
 - **`UpdateBranch` takes the plugin's name** rather than a `DoupRepoPlugin` & `Dependency`, so this module doesn't
-  depend on `doup_config` or the (not yet ported) plugin host. Its names are byte-for-byte the same.
+  depend on `doup_config` or [doup_plugin_host](../doup_plugin_host/README.md). Its names are byte-for-byte the same.
 - **git runs with `LC_ALL=C`**, so failures are classified the same whatever the user's locale.
 - **On unix, `SSH_AUTH_SOCK` is set in git's env** rather than inlined in `GIT_SSH_COMMAND` (which grit needed), so
   `GIT_SSH_VARIANT` isn't needed either.
