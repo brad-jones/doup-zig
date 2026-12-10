@@ -10,6 +10,10 @@ const std = @import("std");
 /// `-Doptimize` applies to the test binaries too (but for `root.zig`s, whose modules the release builds share), eg: for
 /// benchmarks.
 ///
+/// A project's modules can only import what its sources `@import` by name (other projects & the dependencies in
+/// build.zig.zon), found by scanning them. So a dependency is only built & linked into what uses it, eg: zwasm (which
+/// links libc) never ends up in the proxy's static binary.
+///
 /// `-Dtest-reporter=pretty` swaps Zig's test runner for `build/test_runner.zig`, which lists every test Bun-style.
 ///
 /// `zig build release` builds every executable for every target in `release_targets` (or its own, see
@@ -20,6 +24,17 @@ const Project = struct {
     has_root: bool,
     has_main: bool,
     has_tests: bool,
+    /// Every name its `src/` & `tests/` files `@import`, other than files, eg: `std`, `doup_proxy` or `zwasm`.
+    imports: []const []const u8,
+
+    /// The modules of `all` that this project imports.
+    fn importsFrom(project: Project, b: *std.Build, all: []const std.Build.Module.Import) ![]const std.Build.Module.Import {
+        var used: std.ArrayList(std.Build.Module.Import) = .empty;
+        for (all) |import| {
+            if (isInList(project.imports, import.name)) try used.append(b.allocator, import);
+        }
+        return used.items;
+    }
 };
 
 pub fn build(b: *std.Build) !void {
@@ -27,8 +42,8 @@ pub fn build(b: *std.Build) !void {
     const optimize = b.standardOptimizeOption(.{});
     const projects = try discoverProjects(b);
 
-    // Every dependency declared in build.zig.zon is imported by name, so adding one needs no change here (unless its
-    // build.zig has no `optimize` option, see `deps_without_optimize`, or it's only a file, see `embedded_deps`).
+    // Every dependency declared in build.zig.zon is importable by name, so adding one needs no change here (unless its
+    // build.zig doesn't follow the conventions, see `dep_overrides`, or it's only a file, see `embedded_deps`).
     // NB: this expects each dependency to expose a module named after the dependency itself (the Zig convention).
     var import_list: std.ArrayList(std.Build.Module.Import) = .empty;
     var dep_imports: std.ArrayList(std.Build.Module.Import) = .empty;
@@ -38,11 +53,14 @@ pub fn build(b: *std.Build) !void {
             continue;
         }
         // Zig fails the build when a dependency is passed an option it doesn't declare.
-        const dep = if (isInList(&deps_without_optimize, available[0]))
+        const override = depOverride(available[0]);
+        const dep = if (!override.target)
+            b.dependency(available[0], .{})
+        else if (!override.optimize)
             b.dependency(available[0], .{ .target = target })
         else
             b.dependency(available[0], .{ .target = target, .optimize = optimize });
-        try dep_imports.append(b.allocator, .{ .name = available[0], .module = dep.module(available[0]) });
+        try dep_imports.append(b.allocator, .{ .name = available[0], .module = dep.module(override.module orelse available[0]) });
     }
     try import_list.appendSlice(b.allocator, dep_imports.items);
 
@@ -64,10 +82,10 @@ pub fn build(b: *std.Build) !void {
         try import_list.append(b.allocator, .{ .name = project.name, .module = module });
     }
 
-    // Let the public modules import each other & the dependencies
+    // Let the public modules import each other & the dependencies, those they use at least.
     const imports = import_list.items;
     for (libs.items) |lib| {
-        for (imports) |import| {
+        for (try lib.project.importsFrom(b, imports)) |import| {
             if (import.module != lib.module) lib.module.addImport(import.name, import.module);
         }
     }
@@ -84,7 +102,7 @@ pub fn build(b: *std.Build) !void {
                 .root_source_file = b.path(b.pathJoin(&.{ project.dir, "src/main.zig" })),
                 .target = target,
                 .optimize = optimize,
-                .imports = imports,
+                .imports = try project.importsFrom(b, imports),
             }),
         });
         b.installArtifact(exe);
@@ -179,7 +197,7 @@ pub fn build(b: *std.Build) !void {
                     .root_source_file = b.path(file),
                     .target = target,
                     .optimize = optimize,
-                    .imports = imports,
+                    .imports = try project.importsFrom(b, imports),
                 }),
             });
         }
@@ -204,7 +222,7 @@ pub fn build(b: *std.Build) !void {
                     .root_source_file = b.path(file),
                     .target = target,
                     .optimize = optimize,
-                    .imports = imports,
+                    .imports = try project.importsFrom(b, imports),
                 }),
             });
         }
@@ -273,7 +291,7 @@ pub fn build(b: *std.Build) !void {
                     .target = b.resolveTargetQuery(t),
                     .optimize = .safe,
                     .strip = true,
-                    .imports = imports,
+                    .imports = try exe.project.importsFrom(b, imports),
                 }),
             }), .{
                 .dest_dir = .{
@@ -384,6 +402,7 @@ fn discoverProjects(b: *std.Build) ![]const Project {
             .has_root = try exists(b, b.pathJoin(&.{ dir, "src/root.zig" })),
             .has_main = try exists(b, b.pathJoin(&.{ dir, "src/main.zig" })),
             .has_tests = try exists(b, b.pathJoin(&.{ dir, "tests" })),
+            .imports = try scanImports(b, dir),
         };
 
         // Re-run configure when a project gains or loses a src/ or tests/ dir, root.zig, main.zig or test file.
@@ -419,9 +438,60 @@ fn ownTestsFilter(b: *std.Build, root_file: []const u8) !?[]const u8 {
     return own;
 }
 
-/// Dependencies whose build.zig has no `optimize` option (no `standardOptimizeOption`), so must not be passed one.
-/// Their modules leave `optimize` unset, so inherit it from whatever imports them.
-const deps_without_optimize = [_][]const u8{"zig-rsa"};
+/// Every name the `*.zig` files under `<project_dir>/src` & `<project_dir>/tests` `@import`, other than files (`.zig`
+/// & `.zon`), eg: `std`, `doup_proxy` or `zwasm`. Configure re-runs when any of those files change.
+fn scanImports(b: *std.Build, project_dir: []const u8) ![]const []const u8 {
+    var names: std.ArrayList([]const u8) = .empty;
+    for ([_][]const u8{ "src", "tests" }) |sub_dir| {
+        const dir_path = b.pathJoin(&.{ project_dir, sub_dir });
+        if (!try exists(b, dir_path)) continue;
+        var dir = try b.root.root_dir.handle.openDir(b.graph.io, dir_path, .{ .iterate = true });
+        defer dir.close(b.graph.io);
+        var walker = try dir.walk(b.allocator);
+        defer walker.deinit();
+        while (try walker.next(b.graph.io)) |entry| {
+            if (entry.kind != .file or !std.mem.endsWith(u8, entry.path, ".zig")) continue;
+            const file = b.pathJoin(&.{ dir_path, entry.path });
+            b.dependOnFileContents(b.path(file));
+            const source = try b.root.root_dir.handle.readFileAlloc(b.graph.io, file, b.allocator, .limited(16 * 1024 * 1024));
+            var rest = source;
+            while (std.mem.find(u8, rest, "@import(\"")) |start| {
+                rest = rest[start + "@import(\"".len ..];
+                const end = std.mem.findScalar(u8, rest, '"') orelse break;
+                const name = rest[0..end];
+                rest = rest[end..];
+                if (std.mem.endsWith(u8, name, ".zig") or std.mem.endsWith(u8, name, ".zon")) continue;
+                if (!isInList(names.items, name)) try names.append(b.allocator, name);
+            }
+        }
+    }
+    return names.items;
+}
+
+/// Dependencies whose build.zig doesn't follow the conventions.
+const DepOverride = struct {
+    name: []const u8 = "",
+    /// Whether its build.zig declares a `target` option (`standardTargetOptions`).
+    target: bool = true,
+    /// Whether its build.zig declares an `optimize` option (`standardOptimizeOption`). Modules that leave it unset
+    /// inherit it from whatever imports them.
+    optimize: bool = true,
+    /// The module to import, when it isn't named after the dependency.
+    module: ?[]const u8 = null,
+};
+
+const dep_overrides = [_]DepOverride{
+    .{ .name = "zig-rsa", .optimize = false },
+    // Its modules set neither a target nor optimize, so inherit both.
+    .{ .name = "oci", .target = false, .optimize = false, .module = "root" },
+};
+
+fn depOverride(name: []const u8) DepOverride {
+    for (dep_overrides) |override| {
+        if (std.mem.eql(u8, override.name, name)) return override;
+    }
+    return .{};
+}
 
 fn isInList(list: []const []const u8, name: []const u8) bool {
     for (list) |item| if (std.mem.eql(u8, item, name)) return true;

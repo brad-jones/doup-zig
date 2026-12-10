@@ -42,6 +42,14 @@
             .url = "git+https://github.com/certifi/python-certifi?ref=2026.11.20#bf6a4859116b0cba96673893e394298bbe529b1f",
             .hash = "N-V-__8AAC-hAwDfrauo7Uba1IQC5ibBaYcZ3thq-EszlRu9",
         },
+        .zwasm = .{
+            .url = "git+https://github.com/zwasm/zwasm?ref=v2.12.2#f44303465491372aaa1a0953d850cc244a3affcc",
+            .hash = "zwasm-2.12.2-FT1Fv_eGqACaWiYwjrbcij9eJwEIyhLJPP-j8v0ANmRU",
+        },
+        .oci = .{
+            .url = "git+https://github.com/vmvarela/oci.zig#025acf3e0667320e1231c1a762e37b07b83514aa",
+            .hash = "oci-0.7.1-KSQvL_UVAwD0NrDIeip2Cy5OCPSU0kwz8XcfxM324QJ4",
+        },
     },
     .fingerprint = 0xd4c6cfda4b6fe20f,
     .minimum_zig_version = "0.17.1",
